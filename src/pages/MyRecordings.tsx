@@ -106,10 +106,9 @@ function RecordingItem({ recording: r }: { recording: Recording }) {
               <button type="button" onClick={() => void copy()} className={button} aria-live="polite">
                 {copied ? t('copied') : t('copyLink')}
               </button>
-              {/* Postcards are Phase 2. */}
-              <button type="button" disabled title={t('postcardSoon')} className={button}>
-                {t('makePostcard')} · {t('postcardSoon')}
-              </button>
+              <Link to={`/recordings/${r._id}/postcard`} className={button}>
+                {t('makePostcard')}
+              </Link>
             </>
           )}
           <button type="button" onClick={() => setConfirming(true)} className={button}>

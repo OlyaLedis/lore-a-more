@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
@@ -28,6 +28,9 @@ import Submit, { EditStory } from './pages/Submit'
 function Narrow({ children }: { children: ReactNode }) {
   return <div className="mx-auto max-w-2xl">{children}</div>
 }
+
+// The postcard builder brings the PDF and QR code libraries, so it loads only when opened.
+const PostcardBuilder = lazy(() => import('./pages/PostcardBuilder'))
 
 export default function App() {
   return (
@@ -64,6 +67,18 @@ export default function App() {
             <RequireAuth>
               <Narrow>
                 <MyRecordings />
+              </Narrow>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/recordings/:id/postcard"
+          element={
+            <RequireAuth>
+              <Narrow>
+                <Suspense fallback={<p className="text-stone-500">Loading…</p>}>
+                  <PostcardBuilder />
+                </Suspense>
               </Narrow>
             </RequireAuth>
           }

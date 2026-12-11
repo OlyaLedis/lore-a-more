@@ -291,6 +291,28 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_storyId_and_status", ["storyId", "status"]),
 
+  // A postcard made from an approved recording (convex/postcards.ts): one of the story's pictures on the
+  // front; a message, "I was here", a small map and a QR code to the recording on the back. The print
+  // files are drawn in the browser (A6 with bleed, 300 dpi) and stored here, for the PDF download now and
+  // for mailed postcards later. Illustrations have no ids of their own, so the front is the picture's
+  // storage id. `_creationTime` is when it was made.
+  postcards: defineTable({
+    recordingId: v.id("recordings"),
+    userId: v.id("users"),
+    illustrationId: v.id("_storage"),
+    // The story's first credited illustrator, for the credit (and a future royalty share).
+    illustratorId: v.optional(v.id("illustrators")),
+    message: v.string(),
+    placeName: v.string(),
+    visitDate: v.string(),
+    showMap: v.boolean(),
+    frontImageFileId: v.optional(v.id("_storage")),
+    backImageFileId: v.optional(v.id("_storage")),
+    pdfFileId: v.optional(v.id("_storage")),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_recordingId", ["recordingId"]),
+
   // An author asking for their published story to be illustrated, by one illustrator or by anyone
   // (`illustratorId` left out). Requests go to an admin first, who passes them on to the artist outside the
   // app ("sent") or doesn't ("declined"); illustrators have no accounts or email here. The author can

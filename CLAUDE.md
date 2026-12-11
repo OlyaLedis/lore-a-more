@@ -106,7 +106,14 @@ ones play: "public" ones in the Listen block under "Read together" (`ListenBlock
 `/story/<code>/voices`; "link" ones only at `/listen/<shareSlug>` (16 random characters), which needs no sign-in, gets link
 previews and `noindex` from `api/listen.ts`, and shows "no longer available" with the story for anything not playable, never an
 error (printed QR codes point there). Deleting keeps the row without audio or name for that page; deleting a story deletes its
-recordings. "My recordings" is `/recordings` (Account). The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
+recordings. "My recordings" is `/recordings` (Account). Postcards (Phase 2): "Make a postcard" on an approved recording opens
+`/recordings/<id>/postcard` (`PostcardBuilder`): front = one of the story's own pictures (not a borrowed placeholder tile), back =
+message (300 characters), "I was here" place and date, an optional small map (stitched from MapTiler raster tiles: the static-map
+API isn't on our plan) and a QR code to `/listen/<shareSlug>`, with a live preview. `src/postcard/draw.ts` draws both sides in the
+browser at print size (A6, 148 × 105 mm plus 3 mm bleed, 300 dpi = 1819 × 1311 px; text and QR at least 5 mm inside the trim; QR
+26 mm with its quiet zone) and makes the two-page PDF with `pdf-lib` (trim and bleed boxes set). Download PDF saves the postcard
+(`convex/postcards.ts`) and stores the front and back PNGs and the PDF, ready for mailed postcards (Phase 3). Mailing shows as
+"TEST MODE, coming soon". The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
 show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
 
 **Map style.** All maps use `BaseMap` (`src/components/StoryMap.tsx`). Its base map comes from
