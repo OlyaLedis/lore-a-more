@@ -1,6 +1,8 @@
 import { useQuery } from 'convex/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useBackLink } from '../backLink'
+import { BackLink } from '../components/BackLink'
 import { api } from '../../convex/_generated/api'
 import {
   AGE_RANGES,
@@ -38,6 +40,23 @@ export default function Search() {
     return () => clearTimeout(timer)
   }, [text])
 
+  // The words go into the address too (replacing it, so typing adds no history steps), so coming back
+  // from a story shows the same results.
+  useEffect(() => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (debounced.trim()) next.set('q', debounced.trim())
+        else next.delete('q')
+        return next.toString() === prev.toString() ? prev : next
+      },
+      { replace: true },
+    )
+  }, [debounced, setParams])
+
+  // Search is a tab, but it's often opened from a page (a topic, a place): the way back to it.
+  const back = useBackLink(null)
+
   const results = useQuery(api.discover.search, {
     text: debounced.trim() || undefined,
     category,
@@ -64,8 +83,15 @@ export default function Search() {
 
   const filtered = Boolean(debounced.trim() || category || age || theme)
 
+  function clearAll() {
+    setText('')
+    setDebounced('')
+    setParams(new URLSearchParams(), { replace: true })
+  }
+
   return (
     <div>
+      <BackLink back={back} className="mb-2" />
       <PageHeader title="Search" subtitle="Explore every published story." />
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
@@ -147,11 +173,24 @@ export default function Search() {
         ) : results.length === 0 ? (
           <div className="rounded-2xl bg-stone-100 px-5 py-6 text-center text-stone-600">
             {filtered ? 'No stories match. Try different words or fewer filters.' : 'No stories have been published yet.'}
+            {filtered && (
+              <button type="button" onClick={clearAll} className="mt-3 block w-full font-medium text-stone-700 underline underline-offset-2 hover:text-stone-900">
+                Clear search
+              </button>
+            )}
           </div>
         ) : (
           <>
             <p className="mb-4 text-sm text-stone-500">
               {filtered ? `${results.length} ${results.length === 1 ? 'story' : 'stories'}` : 'Newest first'}
+              {filtered && (
+                <>
+                  {' · '}
+                  <button type="button" onClick={clearAll} className="font-medium text-stone-700 underline-offset-2 hover:text-stone-900 hover:underline">
+                    Clear search
+                  </button>
+                </>
+              )}
             </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
               {results.map((story) => (
