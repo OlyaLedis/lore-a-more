@@ -8,11 +8,11 @@ import { AudioPlayer } from '../components/AudioPlayer'
 import { BackLink } from '../components/BackLink'
 import { durationText, languageLabel, voiceText as t } from '../i18n/voice'
 import { listenUrl } from '../listen'
-import { storyPath } from '../storyLinks'
+import { storyKey, storyPath } from '../storyLinks'
 
 type Recording = FunctionReturnType<typeof api.recordings.mine>[number]
 
-const BADGE: Record<Recording['status'], { text: 'statusPending' | 'statusApproved' | 'statusRejected'; className: string }> = {
+const BADGE: Record<Exclude<Recording['status'], 'draft'>, { text: 'statusPending' | 'statusApproved' | 'statusRejected'; className: string }> = {
   pending: { text: 'statusPending', className: 'bg-amber-100 text-amber-900' },
   approved: { text: 'statusApproved', className: 'bg-emerald-100 text-emerald-900' },
   rejected: { text: 'statusRejected', className: 'bg-red-100 text-red-900' },
@@ -52,7 +52,6 @@ function RecordingItem({ recording: r }: { recording: Recording }) {
   const remove = useMutation(api.recordings.remove)
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
-  const badge = BADGE[r.status]
 
   async function copy() {
     try {
@@ -68,10 +67,18 @@ function RecordingItem({ recording: r }: { recording: Recording }) {
   return (
     <li className="rounded-2xl border border-stone-200 bg-white p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${badge.className}`}>{t(badge.text)}</span>
-        <span className="text-sm text-stone-500">
-          {r.visibility === 'public' ? t('publicBadge') : t('linkOnlyBadge')} · {languageLabel(r.language)} · {durationText(r.durationSec)}
-        </span>
+        {r.status === 'draft' ? (
+          <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-sm font-semibold text-stone-800">
+            {t('draftBadge', { done: r.scenesDone, total: r.scenesTotal })}
+          </span>
+        ) : (
+          <>
+            <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${BADGE[r.status].className}`}>{t(BADGE[r.status].text)}</span>
+            <span className="text-sm text-stone-500">
+              {r.visibility === 'public' ? t('publicBadge') : t('linkOnlyBadge')} · {languageLabel(r.language)} · {durationText(r.durationSec)}
+            </span>
+          </>
+        )}
       </div>
       {r.story ? (
         <Link to={storyPath(r.story)} className="mt-2 block font-serif text-xl font-semibold text-stone-900 hover:underline">
@@ -80,11 +87,11 @@ function RecordingItem({ recording: r }: { recording: Recording }) {
       ) : (
         <p className="mt-2 text-stone-500">{t('storyGone')}</p>
       )}
-      <p className="text-sm text-stone-500">{t('readBy', { name: r.narratorName })}</p>
+      {r.narratorName && <p className="text-sm text-stone-500">{t('readBy', { name: r.narratorName })}</p>}
       {r.status === 'rejected' && r.rejectionReason && <p className="mt-2 text-stone-700">{t('reason', { reason: r.rejectionReason })}</p>}
-      {r.audioUrl && (
+      {r.parts && (
         <div className="mt-3">
-          <AudioPlayer src={r.audioUrl} durationSec={r.durationSec} label={t('playRecordingBy', { name: r.narratorName })} />
+          <AudioPlayer parts={r.parts} label={t('playRecordingBy', { name: r.narratorName })} />
         </div>
       )}
       {confirming ? (
@@ -101,6 +108,11 @@ function RecordingItem({ recording: r }: { recording: Recording }) {
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
+          {r.status === 'draft' && r.story && (
+            <Link to={`/story/${storyKey(r.story)}/record`} className="rounded-full bg-stone-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-stone-700">
+              {t('continueRecording')}
+            </Link>
+          )}
           {r.status === 'approved' && (
             <>
               <button type="button" onClick={() => void copy()} className={button} aria-live="polite">

@@ -87,13 +87,13 @@ function RecordingCard({ item }: { item: Item }) {
       )}
       <p className="mt-1 text-sm text-stone-600">
         {item.narratorName} · {languageName(item.language)} · {durationText(item.durationSec)} ·{' '}
-        {item.visibility === 'public' ? t('publicBadge') : t('linkOnlyBadge')} · {t('sentOn', { date: formatDate(item._creationTime) })}
+        {item.visibility === 'public' ? t('publicBadge') : t('linkOnlyBadge')} · {t('sentOn', { date: formatDate(item.submittedAt) })}
       </p>
       {item.containsChildVoice && <p className="mt-1 text-sm font-semibold text-amber-800">{t('childVoiceFlag')}</p>}
       {item.rejectionReason && <p className="mt-1 text-sm text-stone-600">{t('reason', { reason: item.rejectionReason })}</p>}
-      {item.audioUrl && (
+      {item.parts && (
         <div className="mt-3">
-          <AudioPlayer src={item.audioUrl} durationSec={item.durationSec} label={t('playRecordingBy', { name: item.narratorName })} />
+          <AudioPlayer parts={item.parts} label={t('playRecordingBy', { name: item.narratorName })} />
         </div>
       )}
       {rejecting ? (

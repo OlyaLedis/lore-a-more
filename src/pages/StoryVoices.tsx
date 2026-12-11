@@ -56,7 +56,12 @@ export default function StoryVoices() {
                 </div>
               </div>
               <div className="mt-3">
-                <AudioPlayer src={v.audioUrl} durationSec={v.durationSec} label={t('playRecordingBy', { name: v.narratorName })} />
+                <AudioPlayer parts={v.parts} label={t('playRecordingBy', { name: v.narratorName })} />
+                {v.parts.some((p) => p.sceneIndex !== null) && (
+                  <Link to={`/listen/${v.shareSlug}`} className="mt-2 inline-block text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+                    {t('listenAlong')}
+                  </Link>
+                )}
               </div>
             </li>
           ))}

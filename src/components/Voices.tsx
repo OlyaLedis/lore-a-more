@@ -62,7 +62,12 @@ export function ListenBlock({ story }: { story: Story }) {
       </div>
       {open && (
         <div className="mt-3">
-          <AudioPlayer key={voice._id} src={voice.audioUrl} durationSec={voice.durationSec} label={t('playRecordingBy', { name: voice.narratorName })} autoPlay />
+          <AudioPlayer key={voice._id} parts={voice.parts} label={t('playRecordingBy', { name: voice.narratorName })} />
+          {voice.parts.some((p) => p.sceneIndex !== null) && (
+            <Link to={`/listen/${voice.shareSlug}`} className="mt-2 inline-block text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+              {t('listenAlong')}
+            </Link>
+          )}
         </div>
       )}
     </section>

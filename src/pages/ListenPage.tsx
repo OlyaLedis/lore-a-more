@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import { AudioPlayer } from '../components/AudioPlayer'
+import { ListenAlong } from '../components/ListenAlong'
 import { durationText, languageName, voiceText as t } from '../i18n/voice'
 import { storyKey, storyPath } from '../storyLinks'
 
@@ -68,6 +69,36 @@ export default function ListenPage() {
     )
   }
 
+  const label = t('playRecordingBy', { name: recording.narratorName })
+  const links = (
+    <div className="mt-8 text-center">
+      <Link to={storyPath(story)} className="inline-block rounded-full bg-stone-900 px-6 py-3 font-semibold text-white hover:bg-stone-700">
+        {t('readInApp')}
+      </Link>
+      <p className="mt-4">
+        <Link to={`/story/${storyKey(story)}/record`} className="text-sm text-stone-500 underline underline-offset-2 hover:text-stone-800">
+          {t('recordOwn')}
+        </Link>
+      </p>
+    </div>
+  )
+
+  // Recorded scene by scene, or marked by scene: the text follows the voice.
+  if (recording.parts.some((p) => p.sceneIndex !== null)) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <h1 className="font-serif text-3xl font-bold leading-tight text-stone-900">{story.title}</h1>
+        <p className="mt-1 text-stone-600">{t('tellsLegend', { name: recording.narratorName, title: story.title })}</p>
+        <p className="text-sm text-stone-500">
+          {languageName(recording.language)} · {durationText(recording.durationSec)}
+          {story.illustrators.length > 0 && ` · ${t('illustratedBy', { names: story.illustrators.map((i) => i.name).join(', ') })}`}
+        </p>
+        <ListenAlong parts={recording.parts} scenes={story.scenes} label={label} footer={links} />
+      </div>
+    )
+  }
+
+  // Recorded in one piece (before scenes): the picture and a big player.
   return (
     <div className="mx-auto max-w-md py-2">
       {picture}
@@ -77,18 +108,9 @@ export default function ListenPage() {
         {languageName(recording.language)} · {durationText(recording.durationSec)}
       </p>
       <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-4">
-        <AudioPlayer src={recording.audioUrl} durationSec={recording.durationSec} label={t('playRecordingBy', { name: recording.narratorName })} large />
+        <AudioPlayer parts={recording.parts} label={label} large />
       </div>
-      <div className="mt-8 text-center">
-        <Link to={storyPath(story)} className="inline-block rounded-full bg-stone-900 px-6 py-3 font-semibold text-white hover:bg-stone-700">
-          {t('readInApp')}
-        </Link>
-        <p className="mt-4">
-          <Link to={`/story/${storyKey(story)}/record`} className="text-sm text-stone-500 underline underline-offset-2 hover:text-stone-800">
-            {t('recordOwn')}
-          </Link>
-        </p>
-      </div>
+      {links}
     </div>
   )
 }

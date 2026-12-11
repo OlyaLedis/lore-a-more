@@ -98,9 +98,17 @@ It opens at its middle on the story page; reading mode starts at its left edge a
 picture, pans slowly to the right once (any touch stops it). A picture can have an animation (`illustration.video`, a short silent video at most 20 MB, its first frame matching the picture, with `videoLabel`): `AnimatedIllustration` (`src/components/AnimatedIllustration.tsx`, used by `Illustration` on the story page and in reading mode) shows the still exactly as usual, with nothing drawn over it and a quiet line under it, "Tap the picture to see the giant’s shadow" (`videoLabel`, default "see it move"). Tapping the picture fades the video in over it at the same size and plays it once (muted, `playsInline`, no controls, no autoplay), then fades back to the still ("Tap the picture to see it again"); so this picture doesn't open larger on a tap. Edits keep the video, `filesOf` counts it, and story folders give it as `![…](images/still.png "video: images/clip.mp4 | see the giant’s shadow")` (`import-story-folders.ts`). Scenes have stable ids so an optional sound cue can be
 added later as an optional field; there is no audio now.
 
-**Your Voice recordings** (`voice-postcards-spec.md`, Phase 1 done; postcards are Phases 2–3). Anyone signed in can record
-(MediaRecorder: WebM in Chrome, MP4 in Safari) or upload (mp3, m4a, mp4, wav, webm; 20 MB, 20 minutes, measured in the browser)
-a reading of a published story at `/story/<code>/record`, at most 10 a day (`convex/recordings.ts`). Every recording waits for an
+**Your Voice recordings** (`voice-postcards-spec.md`, Phase 1 done; postcards are Phases 2–3). Anyone signed in can record a
+reading of a published story at `/story/<code>/record`, scene by scene: one clip per scene with text (`convex/readingScenes.ts`;
+picture-only scenes get none and lend their picture to the next), each showing its picture and text, with dots for the scenes done,
+play back and Re-record (MediaRecorder: WebM in Chrome, MP4 in Safari). Silence at a clip's start and end is found in the browser by
+loudness (`src/trimSilence.ts`) and stored as `trimStart` / `trimEnd`; the file is kept as recorded. Clips are saved as they're made in
+a "draft" (one per person and story, listed in My recordings with Continue recording); Send for review needs every scene. Or one file
+is uploaded (mp3, m4a, mp4, wav, webm; 20 MB, 20 minutes) and the person marks each scene change by ear (`sceneStarts`). Recordings
+from before scenes are one file without marks. At most 10 new recordings a day (`convex/recordings.ts`). Playback
+(`src/playback.ts`, one <audio> element) plays the parts in order with 0.8 s between clips; `/listen/<slug>` follows the text
+(`ListenAlong`: the scene's picture crossfades in, its text is lit and the rest dimmed, auto-scroll, tap a scene to jump, a mini-player
+with total progress); other lists use the plain player. Every recording waits for an
 admin (Review → Recordings: Pending / Approved / Rejected; rejecting or unpublishing needs a reason the sender sees). Only approved
 ones play: "public" ones in the Listen block under "Read together" (`ListenBlock`, hidden when there are none) and on
 `/story/<code>/voices`; "link" ones only at `/listen/<shareSlug>` (16 random characters), which needs no sign-in, gets link

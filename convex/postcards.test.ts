@@ -16,16 +16,9 @@ async function setup() {
   const users = await setupUsers();
   const picture = await upload(users, "image/png");
   const storyId = await publish(users, { scenes: [{ id: "s1", text: "Once upon a time.", illustrations: [{ storageId: picture, alt: "A mill" }] }] });
-  const recordingId = await users.reader.mutation(api.recordings.create, {
-    storyId,
-    audioFileId: await upload(users, "audio/webm"),
-    durationSec: 60,
-    narratorName: "Olga",
-    language: "en",
-    visibility: "link",
-    consentGiven: true,
-    containsChildVoice: false,
-  });
+  await users.reader.mutation(api.recordings.saveClip, { storyId, sceneIndex: 0, audioFileId: await upload(users, "audio/webm"), durationSec: 9, trimStart: 0.5, trimEnd: 8 });
+  const recordingId = (await users.reader.query(api.recordings.draftFor, { storyId }))!._id;
+  await users.reader.mutation(api.recordings.submit, { recordingId, narratorName: "Olga", language: "en", visibility: "link", consentGiven: true, containsChildVoice: false });
   return { users, picture, storyId, recordingId };
 }
 

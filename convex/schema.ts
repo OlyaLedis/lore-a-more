@@ -266,16 +266,39 @@ export default defineSchema({
   // open from their share link or a postcard's QR code (/listen/<shareSlug>). Deleting one removes the
   // audio and the narrator's name but keeps this row, so a printed QR code shows "no longer available"
   // with the story instead of an error. `_creationTime` is when it was sent.
+  //
+  // A recording is made scene by scene (`sceneClips`, one per scene with text, see readingScenes.ts) or
+  // uploaded as one file (`audioFileId`) whose scene changes the person marks by ear (`sceneStarts`).
+  // Recordings sent before scenes are one file with no marks, and play without following the text.
+  // Until it's sent, a recording is a "draft" the person can come back to (one per story).
   recordings: defineTable({
     storyId: v.id("stories"),
     userId: v.id("users"),
+    // Empty while a draft.
     narratorName: v.string(),
     language: v.union(v.literal("en"), v.literal("de"), v.literal("ru")),
-    // Missing once deleted.
+    // One uploaded file. Missing for recordings made scene by scene, and once deleted.
     audioFileId: v.optional(v.id("_storage")),
+    // For an uploaded file: where each reading scene starts, in seconds (the first is 0).
+    sceneStarts: v.optional(v.array(v.number())),
+    // Scene by scene: one clip per reading scene. `trimStart` / `trimEnd` skip the silence found at the
+    // start and end of the clip (the file itself is kept as recorded).
+    sceneClips: v.optional(
+      v.array(
+        v.object({
+          sceneIndex: v.number(),
+          audioFileId: v.id("_storage"),
+          durationSec: v.number(),
+          trimStart: v.number(),
+          trimEnd: v.number(),
+        }),
+      ),
+    ),
+    // What plays, in total (trimmed clips added up).
     durationSec: v.number(),
     visibility: v.union(v.literal("public"), v.literal("link")),
-    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+    status: v.union(v.literal("draft"), v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+    submittedAt: v.optional(v.number()),
     rejectionReason: v.optional(v.string()),
     // Random and unguessable, for /listen/<shareSlug>.
     shareSlug: v.string(),
