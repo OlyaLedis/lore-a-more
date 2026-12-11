@@ -261,6 +261,36 @@ export default defineSchema({
     .index("by_slug", ["slug"])
     .index("by_nameKey", ["nameKey"]),
 
+  // Someone reading a story aloud in their own voice (convex/recordings.ts). Every recording waits for an
+  // admin; only approved ones play anywhere. "public" ones are listed on the story page; "link" ones only
+  // open from their share link or a postcard's QR code (/listen/<shareSlug>). Deleting one removes the
+  // audio and the narrator's name but keeps this row, so a printed QR code shows "no longer available"
+  // with the story instead of an error. `_creationTime` is when it was sent.
+  recordings: defineTable({
+    storyId: v.id("stories"),
+    userId: v.id("users"),
+    narratorName: v.string(),
+    language: v.union(v.literal("en"), v.literal("de"), v.literal("ru")),
+    // Missing once deleted.
+    audioFileId: v.optional(v.id("_storage")),
+    durationSec: v.number(),
+    visibility: v.union(v.literal("public"), v.literal("link")),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+    rejectionReason: v.optional(v.string()),
+    // Random and unguessable, for /listen/<shareSlug>.
+    shareSlug: v.string(),
+    consentGiven: v.boolean(),
+    containsChildVoice: v.boolean(),
+    parentConsentGiven: v.optional(v.boolean()),
+    reviewedAt: v.optional(v.number()),
+    reviewedBy: v.optional(v.id("users")),
+    deletedAt: v.optional(v.number()),
+  })
+    .index("by_shareSlug", ["shareSlug"])
+    .index("by_userId", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_storyId_and_status", ["storyId", "status"]),
+
   // An author asking for their published story to be illustrated, by one illustrator or by anyone
   // (`illustratorId` left out). Requests go to an admin first, who passes them on to the artist outside the
   // app ("sent") or doesn't ("declined"); illustrators have no accounts or email here. The author can

@@ -98,6 +98,17 @@ It opens at its middle on the story page; reading mode starts at its left edge a
 picture, pans slowly to the right once (any touch stops it). A picture can have an animation (`illustration.video`, a short silent video at most 20 MB, its first frame matching the picture, with `videoLabel`): `AnimatedIllustration` (`src/components/AnimatedIllustration.tsx`, used by `Illustration` on the story page and in reading mode) shows the still exactly as usual, with nothing drawn over it and a quiet line under it, "Tap the picture to see the giant’s shadow" (`videoLabel`, default "see it move"). Tapping the picture fades the video in over it at the same size and plays it once (muted, `playsInline`, no controls, no autoplay), then fades back to the still ("Tap the picture to see it again"); so this picture doesn't open larger on a tap. Edits keep the video, `filesOf` counts it, and story folders give it as `![…](images/still.png "video: images/clip.mp4 | see the giant’s shadow")` (`import-story-folders.ts`). Scenes have stable ids so an optional sound cue can be
 added later as an optional field; there is no audio now.
 
+**Your Voice recordings** (`voice-postcards-spec.md`, Phase 1 done; postcards are Phases 2–3). Anyone signed in can record
+(MediaRecorder: WebM in Chrome, MP4 in Safari) or upload (mp3, m4a, mp4, wav, webm; 20 MB, 20 minutes, measured in the browser)
+a reading of a published story at `/story/<code>/record`, at most 10 a day (`convex/recordings.ts`). Every recording waits for an
+admin (Review → Recordings: Pending / Approved / Rejected; rejecting or unpublishing needs a reason the sender sees). Only approved
+ones play: "public" ones in the Listen block under "Read together" (`ListenBlock`, hidden when there are none) and on
+`/story/<code>/voices`; "link" ones only at `/listen/<shareSlug>` (16 random characters), which needs no sign-in, gets link
+previews and `noindex` from `api/listen.ts`, and shows "no longer available" with the story for anything not playable, never an
+error (printed QR codes point there). Deleting keeps the row without audio or name for that page; deleting a story deletes its
+recordings. "My recordings" is `/recordings` (Account). The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
+show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
+
 **Map style.** All maps use `BaseMap` (`src/components/StoryMap.tsx`). Its base map comes from
 `src/mapStyle.ts`, where all zoom levels are Leaflet's, the same as the position strip shows.
 - `CalmBase` draws MapTiler "Dataviz Light" from its vector style with MapLibre (via

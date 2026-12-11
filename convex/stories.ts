@@ -24,6 +24,7 @@ import {
 } from "./taxonomy";
 import { internal } from "./_generated/api";
 import { newStoryCode, storyFromLink } from "./storyCodes";
+import { deleteRecordingsOf } from "./recordings";
 import { requireAdmin, requireUser } from "./users";
 
 const MAX_TITLE = 120;
@@ -366,6 +367,7 @@ export const remove = mutation({
     await deleteByStory(ctx, "characterStories", id);
     await deleteByStory(ctx, "storyIllustrators", id);
     await deleteByStory(ctx, "illustrationRequests", id);
+    await deleteRecordingsOf(ctx, id);
     await ctx.db.delete(id);
     // Once the story is gone, so a placeholder tile it shared with other stories is kept for them only.
     await deleteUnusedFiles(ctx, new Set([...filesOf(story), ...filesOf(revision)]));

@@ -5,6 +5,7 @@ import { api } from '../../convex/_generated/api'
 import type { Doc } from '../../convex/_generated/dataModel'
 import { CharacterCards } from '../components/CharacterCard'
 import { AskForStory } from '../components/IllustrationRequest'
+import { ListenBlock, RecordInvite } from '../components/Voices'
 import { IllustratorCredit } from '../components/IllustratorCredit'
 import { IllustratorPicker } from '../components/IllustratorPicker'
 import { Illustration } from '../components/Illustration'
@@ -135,6 +136,8 @@ export default function StoryPage() {
         <span aria-hidden>▶</span> Read together
       </Link>
       <p className="mt-1 text-sm text-stone-500">Large text with gentle scrolling, for reading aloud.</p>
+      {/* People reading it aloud (S1): hidden until there's an approved public recording. */}
+      {story.status === 'approved' && <ListenBlock story={story} />}
       {story.status === 'approved' && (
         <div className="mt-5 flex flex-wrap items-start gap-2">
           <ReaderActions storyId={story._id} hasPlace={story.location !== undefined} />
@@ -188,6 +191,8 @@ export default function StoryPage() {
           </section>
         )
       })}
+      {/* After the last scene: record your own reading (S1b). */}
+      {story.status === 'approved' && <RecordInvite story={story} />}
       <Lightbox picture={enlarged} onClose={() => setEnlarged(null)} />
       <CharacterCards storyId={story._id} />
       {/* Below the text: the writer's pen name (none for the curated legends, whose source note says where

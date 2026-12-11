@@ -18,6 +18,7 @@ import type * as illustrationRequests from "../illustrationRequests.js";
 import type * as illustrators from "../illustrators.js";
 import type * as legends from "../legends.js";
 import type * as library from "../library.js";
+import type * as recordings from "../recordings.js";
 import type * as scenes from "../scenes.js";
 import type * as stories from "../stories.js";
 import type * as storyCards from "../storyCards.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   illustrators: typeof illustrators;
   legends: typeof legends;
   library: typeof library;
+  recordings: typeof recordings;
   scenes: typeof scenes;
   stories: typeof stories;
   storyCards: typeof storyCards;

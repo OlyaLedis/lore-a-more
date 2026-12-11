@@ -148,7 +148,7 @@ export const profile = query({
   },
 });
 
-async function creditsOf(ctx: QueryCtx, storyId: Id<"stories">) {
+export async function creditsOf(ctx: QueryCtx, storyId: Id<"stories">) {
   const links = await ctx.db
     .query("storyIllustrators")
     .withIndex("by_storyId", (q) => q.eq("storyId", storyId))

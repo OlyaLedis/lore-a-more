@@ -8,6 +8,10 @@
       "destination": "/api/illustrator?slug=:slug"
     },
     {
+      "source": "/listen/:slug",
+      "destination": "/api/listen?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

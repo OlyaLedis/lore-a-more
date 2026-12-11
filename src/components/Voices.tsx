@@ -1,0 +1,87 @@
+import { useQuery } from 'convex/react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../../convex/_generated/api'
+import type { Id } from '../../convex/_generated/dataModel'
+import { durationText, languageLabel, voiceText as t } from '../i18n/voice'
+import { storyKey } from '../storyLinks'
+import { AudioPlayer } from './AudioPlayer'
+
+// People reading a story aloud (convex/recordings.ts) on its story page: the Listen block near the top
+// (S1) and the invitation to record after the last scene (S1b).
+
+type Story = { _id: Id<'stories'>; code?: string; title: string }
+
+// A round initial for a narrator, in one of a few calm colours picked from the name.
+const AVATAR_COLORS = ['bg-orange-200 text-orange-900', 'bg-sky-200 text-sky-900', 'bg-emerald-200 text-emerald-900', 'bg-violet-200 text-violet-900', 'bg-amber-200 text-amber-900']
+export function VoiceAvatar({ name, className = '' }: { name: string; className?: string }) {
+  const sum = [...name].reduce((n, c) => n + c.charCodeAt(0), 0)
+  return (
+    <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold ring-2 ring-white ${AVATAR_COLORS[sum % AVATAR_COLORS.length]} ${className}`}>
+      {name.trim().charAt(0).toUpperCase() || '?'}
+    </span>
+  )
+}
+
+// S1: approved public recordings. Hidden when there are none.
+export function ListenBlock({ story }: { story: Story }) {
+  const voices = useQuery(api.recordings.forStory, { storyId: story._id })
+  const [chosen, setChosen] = useState(0)
+  const [open, setOpen] = useState(false)
+  if (!voices || voices.length === 0) return null
+  const voice = voices[Math.min(chosen, voices.length - 1)]
+  const more = voices.length - 1
+
+  return (
+    <section aria-label={t('allVoices')} className="mt-5 rounded-2xl border border-stone-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex -space-x-2">
+          {voices.slice(0, 4).map((v, i) => (
+            <button
+              key={v._id}
+              type="button"
+              onClick={() => {
+                setChosen(i)
+                setOpen(true)
+              }}
+              aria-label={t('playRecordingBy', { name: v.narratorName })}
+              className="rounded-full"
+            >
+              <VoiceAvatar name={v.narratorName} />
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className="text-left text-sm text-stone-700 hover:underline">
+          {t('readBy', { name: voice.narratorName })} · {durationText(voice.durationSec)} · {languageLabel(voice.language)}
+        </button>
+        {more > 0 && (
+          <Link to={`/story/${storyKey(story)}/voices`} className="text-sm font-medium text-stone-600 underline-offset-2 hover:underline">
+            {more === 1 ? t('moreVoice') : t('moreVoices', { count: more })}
+          </Link>
+        )}
+      </div>
+      {open && (
+        <div className="mt-3">
+          <AudioPlayer key={voice._id} src={voice.audioUrl} durationSec={voice.durationSec} label={t('playRecordingBy', { name: voice.narratorName })} autoPlay />
+        </div>
+      )}
+    </section>
+  )
+}
+
+// S1b: after the last scene. Signing in comes first when needed (the route asks, then returns here).
+export function RecordInvite({ story }: { story: Story }) {
+  return (
+    <section className="mt-10 rounded-2xl border border-stone-200 bg-white p-5">
+      <h2 className="text-lg font-semibold text-stone-700">{t('inviteTitle')}</h2>
+      <p className="mt-1 text-stone-600">{t('inviteText')}</p>
+      <Link
+        to={`/story/${storyKey(story)}/record`}
+        className="mt-4 inline-flex items-center gap-2 rounded-full bg-stone-900 px-5 py-2.5 font-semibold text-white hover:bg-stone-700"
+      >
+        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-red-500" />
+        {t('record')}
+      </Link>
+    </section>
+  )
+}

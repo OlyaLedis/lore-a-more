@@ -5,6 +5,10 @@ import { RequireAdmin, RequireAuth } from './components/RequireAuth'
 import Account from './pages/Account'
 import { AdminIllustrator, AdminIllustrators } from './pages/AdminIllustrators'
 import IllustratorPage from './pages/IllustratorPage'
+import ListenPage from './pages/ListenPage'
+import MyRecordings from './pages/MyRecordings'
+import RecordPage from './pages/RecordPage'
+import StoryVoices from './pages/StoryVoices'
 import IllustratorsPage from './pages/IllustratorsPage'
 import Feed from './pages/Feed'
 import Home from './pages/Home'
@@ -43,6 +47,28 @@ export default function App() {
         <Route path="/story/:id/:slug" element={<Narrow><StoryPage /></Narrow>} />
         {/* Full-screen; drawn above the app's bars. */}
         <Route path="/story/:id/read" element={<ReadPage />} />
+        <Route path="/story/:id/voices" element={<Narrow><StoryVoices /></Narrow>} />
+        <Route
+          path="/story/:id/record"
+          element={
+            <RequireAuth>
+              <Narrow>
+                <RecordPage />
+              </Narrow>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/recordings"
+          element={
+            <RequireAuth>
+              <Narrow>
+                <MyRecordings />
+              </Narrow>
+            </RequireAuth>
+          }
+        />
+        <Route path="/listen/:slug" element={<ListenPage />} />
         <Route
           path="/write"
           element={

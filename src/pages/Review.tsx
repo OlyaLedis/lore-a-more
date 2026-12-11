@@ -9,6 +9,7 @@ import { byline, formatDate } from '../format'
 import { categoryLabel, SOURCE_KINDS, themeLabel } from '../../convex/taxonomy'
 import { useBackLink } from '../backLink'
 import { BackLink } from '../components/BackLink'
+import { RecordingModeration } from '../components/RecordingModeration'
 import { StoryCover, type CardCover } from '../components/StoryCard'
 import { precisionNote } from '../location'
 import { storyPath } from '../storyLinks'
@@ -47,6 +48,8 @@ export default function Review() {
           <PendingEdit key={revision._id} revision={revision} />
         ))}
       </Queue>
+
+      <RecordingModeration />
 
       <IllustrationRequests />
     </div>

@@ -1,5 +1,6 @@
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation, useQuery } from 'convex/react'
+import { voiceText } from '../i18n/voice'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import { AGE_RANGES, type AgeRange } from '../../convex/taxonomy'
@@ -45,6 +46,9 @@ export default function Account() {
       <nav aria-label="Account" className="mt-6 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
         <Link to="/mine" className={row}>
           Stories you've written <span aria-hidden>›</span>
+        </Link>
+        <Link to="/recordings" className={row}>
+          {voiceText('myRecordings')} <span aria-hidden>›</span>
         </Link>
         <Link to="/library" className={row}>
           Your library <span aria-hidden>›</span>
