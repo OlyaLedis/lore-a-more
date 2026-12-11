@@ -8,8 +8,10 @@ export type Scene = Infer<typeof scene>;
 export const MAX_SCENES = 50;
 export const MAX_ILLUSTRATIONS_PER_SCENE = 4;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_ALT = 200;
 const MAX_CREDIT = 200;
+const MAX_VIDEO_LABEL = 60;
 const MAX_SCENE_ID = 40;
 
 // The id given to the single scene of a story written before scenes existed.
@@ -29,7 +31,7 @@ export function bodyOf(scenes: Scene[]) {
 }
 
 export function storageIdsOf(scenes: Scene[] | undefined) {
-  return new Set((scenes ?? []).flatMap((s) => s.illustrations.map((i) => i.storageId)));
+  return new Set((scenes ?? []).flatMap((s) => s.illustrations.flatMap((i) => (i.video ? [i.storageId, i.video] : [i.storageId]))));
 }
 
 // Checks and tidies scenes from an author. Every illustration must be an uploaded image.
@@ -59,7 +61,11 @@ export async function cleanScenes(ctx: MutationCtx, scenes: Scene[]): Promise<Sc
       if (credit && credit.length > MAX_CREDIT)
         throw new ConvexError(`Picture credits must be ${MAX_CREDIT} characters or fewer.`);
       await checkImageFile(ctx, ill.storageId, `scene ${n}`);
-      illustrations.push({ storageId: ill.storageId, alt, credit });
+      const videoLabel = (ill.video && ill.videoLabel?.trim()) || undefined;
+      if (videoLabel && videoLabel.length > MAX_VIDEO_LABEL)
+        throw new ConvexError(`Animation button words must be ${MAX_VIDEO_LABEL} characters or fewer.`);
+      if (ill.video) await checkVideoFile(ctx, ill.video, `scene ${n}`);
+      illustrations.push({ storageId: ill.storageId, alt, credit, video: ill.video, videoLabel });
     }
     cleaned.push({ id: s.id, text, illustrations });
   }
@@ -74,13 +80,25 @@ export async function checkImageFile(ctx: MutationCtx, id: Id<"_storage">, where
   if (file.size > MAX_IMAGE_BYTES) throw new ConvexError("Pictures must be 5 MB or smaller.");
 }
 
-// Scenes with a URL for each illustration, for display.
+// Throws unless the file exists and is a video of at most MAX_VIDEO_BYTES (a picture's animated version).
+export async function checkVideoFile(ctx: MutationCtx, id: Id<"_storage">, where: string) {
+  const file = await ctx.db.system.get("_storage", id);
+  if (!file) throw new ConvexError(`A video in ${where} is missing. Please upload it again.`);
+  if (!file.contentType?.startsWith("video/")) throw new ConvexError(`The animation in ${where} isn't a video.`);
+  if (file.size > MAX_VIDEO_BYTES) throw new ConvexError("Animations must be 20 MB or smaller.");
+}
+
+// Scenes with a URL for each illustration (and its animation, if any), for display.
 export async function withImageUrls(ctx: QueryCtx, scenes: Scene[]) {
   return await Promise.all(
     scenes.map(async (s) => ({
       ...s,
       illustrations: await Promise.all(
-        s.illustrations.map(async (ill) => ({ ...ill, url: await ctx.storage.getUrl(ill.storageId) })),
+        s.illustrations.map(async (ill) => ({
+          ...ill,
+          url: await ctx.storage.getUrl(ill.storageId),
+          videoUrl: ill.video ? await ctx.storage.getUrl(ill.video) : null,
+        })),
       ),
     })),
   );

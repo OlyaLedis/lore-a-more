@@ -27,6 +27,11 @@ export const illustration = v.object({
   alt: v.string(),
   // Who made the picture, if the author wants to credit them.
   credit: v.optional(v.string()),
+  // An animated version of the picture (a short silent video whose first frame matches it). The picture
+  // stays the still the reader sees; the video plays once when they tap play (AnimatedIllustration).
+  video: v.optional(v.id("_storage")),
+  // What tapping the picture shows, for the line under it: "Tap the picture to see the giant’s shadow".
+  videoLabel: v.optional(v.string()),
 });
 
 // One part of a story, in reading order. Stories written before scenes existed have no `scenes`;
@@ -255,6 +260,22 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_nameKey", ["nameKey"]),
+
+  // An author asking for their published story to be illustrated, by one illustrator or by anyone
+  // (`illustratorId` left out). Requests go to an admin first, who passes them on to the artist outside the
+  // app ("sent") or doesn't ("declined"); illustrators have no accounts or email here. The author can
+  // withdraw a request while it's waiting. A story has at most one open request (waiting or sent).
+  illustrationRequests: defineTable({
+    storyId: v.id("stories"),
+    requesterId: v.id("users"),
+    illustratorId: v.optional(v.id("illustrators")),
+    message: v.optional(v.string()),
+    status: v.union(v.literal("waiting"), v.literal("sent"), v.literal("declined"), v.literal("withdrawn")),
+    decidedAt: v.optional(v.number()),
+  })
+    .index("by_storyId", ["storyId"])
+    .index("by_status", ["status"])
+    .index("by_requesterId", ["requesterId"]),
 
   // Who illustrated a story, in credit order. A story can have several illustrators.
   storyIllustrators: defineTable({

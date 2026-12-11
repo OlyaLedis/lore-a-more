@@ -1,4 +1,4 @@
-import { useMutation, usePaginatedQuery } from 'convex/react'
+import { useMutation, usePaginatedQuery, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { ConvexError } from 'convex/values'
 import { useState, type ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { useBackLink } from '../backLink'
 import { BackLink } from '../components/BackLink'
 import { StoryCover, type CardCover } from '../components/StoryCard'
 import { precisionNote } from '../location'
+import { storyPath } from '../storyLinks'
 
 type Decision = 'approved' | 'rejected'
 
@@ -46,6 +47,8 @@ export default function Review() {
           <PendingEdit key={revision._id} revision={revision} />
         ))}
       </Queue>
+
+      <IllustrationRequests />
     </div>
   )
 }
@@ -215,6 +218,108 @@ function ReviewCard({
           className="rounded-full border border-stone-300 px-5 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50"
         >
           Reject
+        </button>
+      </div>
+    </li>
+  )
+}
+
+type RequestItem = FunctionReturnType<typeof api.illustrationRequests.waiting>[number]
+
+// Authors asking for their stories to be illustrated (convex/illustrationRequests.ts). Illustrators have
+// no accounts here, so you pass a request on yourself (email, message) and then mark it; the author sees
+// "passed on" or "not passed on" on their story.
+function IllustrationRequests() {
+  const requests = useQuery(api.illustrationRequests.waiting)
+  return (
+    <>
+      <h2 className="mt-10 text-lg font-semibold">Illustration requests</h2>
+      <p className="mt-1 text-sm text-stone-500">
+        Pass each request on to the illustrator yourself, then mark it. The author sees what you chose.
+      </p>
+      {requests === undefined ? (
+        <p className="mt-3 text-stone-500">Loading…</p>
+      ) : requests.length === 0 ? (
+        <p className="mt-3 text-stone-500">No requests waiting.</p>
+      ) : (
+        <ul className="mt-3 space-y-4">
+          {requests.map((r) => (
+            <IllustrationRequestCard key={r._id} request={r} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function IllustrationRequestCard({ request }: { request: RequestItem }) {
+  const decide = useMutation(api.illustrationRequests.decide)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function mark(status: 'sent' | 'declined') {
+    setBusy(true)
+    setError(null)
+    try {
+      await decide({ requestId: request._id, status })
+    } catch (err) {
+      setError(err instanceof ConvexError ? String(err.data) : 'Something went wrong.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="rounded-xl border border-stone-200 bg-white p-5">
+      <div className="flex items-start gap-4">
+        <div className="w-16 shrink-0">
+          <StoryCover category={request.story.category} cover={request.story.cover} />
+        </div>
+        <div className="min-w-0">
+          <Link to={storyPath(request.story)} className="font-serif text-xl font-semibold hover:underline">
+            {request.story.title}
+          </Link>
+          <p className="mt-1 text-sm text-stone-600">
+            For{' '}
+            {request.illustrator ? (
+              <Link to={`/illustrator/${request.illustrator.slug}`} className="font-medium underline">
+                {request.illustrator.name}
+              </Link>
+            ) : (
+              'any illustrator'
+            )}{' '}
+            · asked {formatDate(request._creationTime)}
+            {request.requesterEmail && (
+              <>
+                {' '}
+                by{' '}
+                <a href={`mailto:${request.requesterEmail}`} className="underline">
+                  {request.requesterEmail}
+                </a>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      {request.message && (
+        <blockquote className="mt-3 whitespace-pre-wrap border-l-2 border-stone-300 pl-3 text-stone-700">{request.message}</blockquote>
+      )}
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => mark('sent')}
+          disabled={busy}
+          className="rounded-full bg-stone-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50"
+        >
+          Passed on
+        </button>
+        <button
+          type="button"
+          onClick={() => mark('declined')}
+          disabled={busy}
+          className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-sm font-medium hover:bg-stone-100 disabled:opacity-50"
+        >
+          Don’t pass on
         </button>
       </div>
     </li>

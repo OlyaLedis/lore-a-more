@@ -149,6 +149,7 @@ async function deleteByStory(
     | "readingPositions"
     | "characterStories"
     | "storyIllustrators"
+    | "illustrationRequests"
   >,
   storyId: Id<"stories">,
 ) {
@@ -364,6 +365,7 @@ export const remove = mutation({
     await deleteByStory(ctx, "collectionEntries", id);
     await deleteByStory(ctx, "characterStories", id);
     await deleteByStory(ctx, "storyIllustrators", id);
+    await deleteByStory(ctx, "illustrationRequests", id);
     await ctx.db.delete(id);
     // Once the story is gone, so a placeholder tile it shared with other stories is kept for them only.
     await deleteUnusedFiles(ctx, new Set([...filesOf(story), ...filesOf(revision)]));

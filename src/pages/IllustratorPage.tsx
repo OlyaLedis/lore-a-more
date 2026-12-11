@@ -1,4 +1,5 @@
 import { useQuery } from 'convex/react'
+import { AskIllustrator } from '../components/IllustrationRequest'
 import type { FunctionReturnType } from 'convex/server'
 import { useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -86,6 +87,9 @@ export default function IllustratorPage() {
             </>
           )}
         </p>
+        {/* Only for signed-in authors with a published story to offer (shows nothing otherwise). Hidden
+            while the artist has nothing published, since the server only accepts findable artists. */}
+        {profile.stories.length > 0 && <AskIllustrator illustrator={profile} />}
       </header>
 
       <ProfileTabs

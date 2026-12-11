@@ -2,7 +2,7 @@ import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { distanceKm } from "./geo";
-import { checkImageFile, scenesOf, storageIdsOf, type Scene } from "./scenes";
+import { checkImageFile, deleteUnusedFiles, scenesOf, storageIdsOf, type Scene } from "./scenes";
 import { COVER_OFFSET, COVER_SCALE, type storyCover } from "./schema";
 import { requireUser } from "./users";
 
@@ -106,12 +106,13 @@ export async function coverWithUrl(ctx: QueryCtx, cover: StoryCover | undefined)
 // neighbours on the map differ. Each is marked `placeholder: true` and points at the same file (nothing
 // is copied); a story's own drawing later replaces it (legend-pictures.ts), and the shared file stays
 // while other stories use it (`deleteUnusedFiles`). Stories with a tile or pictures of their own are
-// never changed. `skip` lists stories whose tile mustn't be reused (printed-book placeholders, tests).
-// `dryRun` returns the plan without saving it.
+// never changed, except those named in `replace`, whose tile (a printed-book placeholder) gives way to a
+// borrowed one; their pictures inside the story stay. `skip` lists stories whose tile mustn't be reused
+// (printed-book placeholders, tests). `dryRun` returns the plan without saving it.
 export const fillPlaceholders = internalMutation({
-  args: { skip: v.array(v.string()), apartKm: v.number(), dryRun: v.boolean() },
+  args: { skip: v.array(v.string()), replace: v.optional(v.array(v.string())), apartKm: v.number(), dryRun: v.boolean() },
   returns: v.array(v.object({ story: v.string(), tileFrom: v.string() })),
-  handler: async (ctx, { skip, apartKm, dryRun }) => {
+  handler: async (ctx, { skip, replace = [], apartKm, dryRun }) => {
     const published = await ctx.db
       .query("stories")
       .withIndex("by_status_and_approvedAt", (q) => q.eq("status", "approved"))
@@ -129,7 +130,9 @@ export const fillPlaceholders = internalMutation({
       const source = tiles.find((t) => t.cover?.kind === "image" && s.cover?.kind === "image" && t.cover.storageId === s.cover.storageId);
       if (source) shownAt.get(source._id)!.push(s.location);
     }
-    const empty = published.filter((s) => s.cover?.kind !== "image" && storageIdsOf(scenesOf(s)).size === 0);
+    const empty = published.filter(
+      (s) => replace.includes(key(s)) || (s.cover?.kind !== "image" && storageIdsOf(scenesOf(s)).size === 0),
+    );
 
     const plan: { story: string; tileFrom: string }[] = [];
     let next = 0;
@@ -149,7 +152,11 @@ export const fillPlaceholders = internalMutation({
       plan.push({ story: story.title, tileFrom: tile.title });
       if (dryRun || tile.cover?.kind !== "image") continue;
       const { storageId, alt, scale, x, y } = tile.cover;
-      await ctx.db.patch(story._id, { cover: { kind: "image", storageId, alt, scale, x, y, placeholder: true } });
+      const before = filesOf(story);
+      const cover = { kind: "image" as const, storageId, alt, scale, x, y, placeholder: true };
+      await ctx.db.patch(story._id, { cover });
+      // A replaced tile's file goes only if nothing else uses it (it may also be a picture in the story).
+      await deleteUnusedFiles(ctx, before, filesOf({ scenes: story.scenes, cover }));
     }
     return plan;
   },

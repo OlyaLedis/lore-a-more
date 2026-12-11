@@ -180,7 +180,7 @@ export const forStory = query({
 });
 
 // How many of an illustrator's stories are published (counting stops at `limit`).
-async function publishedCount(ctx: QueryCtx, illustratorId: Id<"illustrators">, limit = MAX_GALLERY) {
+export async function publishedCount(ctx: QueryCtx, illustratorId: Id<"illustrators">, limit = MAX_GALLERY) {
   let count = 0;
   for (const link of await linksOf(ctx, illustratorId, MAX_GALLERY)) {
     if ((await ctx.db.get(link.storyId))?.status === "approved" && ++count >= limit) break;

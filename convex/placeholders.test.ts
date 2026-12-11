@@ -97,3 +97,18 @@ test("a shared tile's file stays when one story gets its own drawing", async () 
   await t.mutation(internal.legends.setPicture, { importId: "legend-1", storageId: await storeImage(t), alt: "New", use: "cover" });
   expect(await t.run((ctx) => ctx.db.system.get("_storage", shared))).toBeNull();
 });
+
+test("a named story's printed-book tile gives way to a borrowed one; its pictures inside stay", async () => {
+  const { t } = await setupUsers();
+  await t.mutation(internal.legends.importLegends, { legends: [legend(1, 40), legend(2, 50)] });
+  const [own, book] = [await storeImage(t), await storeImage(t)];
+  await t.mutation(internal.legends.setPicture, { importId: "legend-1", storageId: own, alt: "Own", use: "cover" });
+  // The book picture is legend 2's tile and its picture inside.
+  await t.mutation(internal.legends.setPicture, { importId: "legend-2", storageId: book, alt: "Book", credit: "FPO" });
+
+  await t.mutation(internal.covers.fillPlaceholders, { skip: ["legend-2"], replace: ["legend-2"], apartKm: 30, dryRun: false });
+  const story = await t.run(async (ctx) => (await ctx.db.query("stories").collect()).find((s) => s.importId === "legend-2"));
+  expect(story?.cover).toMatchObject({ storageId: own, placeholder: true });
+  expect(story?.scenes?.flatMap((s) => s.illustrations).map((i) => i.storageId)).toContain(book);
+  expect(await t.run((ctx) => ctx.db.system.get("_storage", book))).not.toBeNull();
+});

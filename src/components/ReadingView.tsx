@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Id } from '../../convex/_generated/dataModel'
 import { byline } from '../format'
 import { CloseIcon } from './Icons'
-import { joinPictureOnlyScenes, layoutScene } from '../sceneLayout'
+import { joinPictureOnlyScenes, layoutScene, leadSceneIndex } from '../sceneLayout'
+import { dropCapClass, useDropCapStyle } from '../dropCap'
 import { Illustration } from './Illustration'
 import { IllustratorCredit } from './IllustratorCredit'
 import { Lightbox, type Picture } from './Lightbox'
@@ -10,7 +11,7 @@ import { Lightbox, type Picture } from './Lightbox'
 export type ReadingScene = {
   id: string
   text: string
-  illustrations: { alt: string; credit?: string; url: string | null }[]
+  illustrations: { alt: string; credit?: string; url: string | null; videoUrl?: string | null; videoLabel?: string }[]
 }
 
 type PlayState = 'idle' | 'playing' | 'paused' | 'waiting' | 'finished'
@@ -102,6 +103,7 @@ export function ReadingView({
   }, [state])
 
   const dark = prefs.theme === 'dark'
+  const dropCap = dropCapClass(useDropCapStyle())
 
   function updatePrefs(next: Partial<Prefs>) {
     const merged = { ...prefs, ...next }
@@ -113,9 +115,10 @@ export function ReadingView({
     () =>
       // The story begins with text; its first picture follows the first paragraph and the others are
       // spread through the text, never two in a row (src/sceneLayout.ts).
-      joinPictureOnlyScenes(scenes).map((scene, i) => ({
+      // An opening picture (a first scene with no text) comes before the first words.
+      joinPictureOnlyScenes(scenes).map((scene, i, joined) => ({
         scene,
-        layout: layoutScene(scene.text, scene.illustrations.length, i === 0),
+        layout: layoutScene(scene.text, scene.illustrations.length, i === leadSceneIndex(joined)),
       })),
     [scenes],
   )
@@ -389,6 +392,9 @@ export function ReadingView({
                     <figure key={anchor} data-anchor={anchor} data-picture className="mb-12">
                       <Illustration
                         picture={picture}
+                        video={ill.videoUrl}
+                        videoLabel={ill.videoLabel}
+                        dark={dark}
                         maxHeight="60vh"
                         start="start"
                         pan={waiting}
@@ -432,7 +438,7 @@ export function ReadingView({
                     ✦
                   </div>
                 )}
-                {layout.map((block) => {
+                {layout.map((block, b) => {
                   if (block.kind === 'picture') return figures[block.index]
                   const anchor = `${scene.id}:${block.index}`
                   return (
@@ -441,7 +447,11 @@ export function ReadingView({
                       data-anchor={anchor}
                       className={`mb-10 whitespace-pre-line font-semibold leading-[1.45] tracking-tight transition-opacity duration-500 motion-reduce:transition-none ${
                         SIZES[prefs.size]
-                      } ${dimmed(anchor)}`}
+                      } ${dimmed(anchor)} ${
+                        sceneIndex === leadSceneIndex(blocks.map((x) => x.scene)) && b === 0
+                          ? `${dropCap} ${dark ? 'on-dark' : ''}`
+                          : ''
+                      }`}
                     >
                       {block.text}
                     </p>

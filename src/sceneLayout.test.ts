@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { joinPictureOnlyScenes, layoutScene, sentencesOf, type SceneBlock } from './sceneLayout'
+import { joinPictureOnlyScenes, layoutScene, leadSceneIndex, sentencesOf, type SceneBlock } from './sceneLayout'
 
 const shape = (blocks: SceneBlock[]) => blocks.map((b) => (b.kind === 'text' ? 'T' : `P${b.index}`)).join(' ')
 const neighbours = (blocks: SceneBlock[]) => blocks.some((b, i) => b.kind === 'picture' && blocks[i + 1]?.kind === 'picture')
@@ -58,5 +58,22 @@ describe('joinPictureOnlyScenes', () => {
       { id: 's1', text: 'A. B. C.', illustrations: ['a', 'b', 'c'] },
       { id: 's2', text: 'D.', illustrations: [] },
     ])
+  })
+})
+
+describe('opening picture', () => {
+  test('a first scene with only pictures stays first, and the next scene leads', () => {
+    const scenes = [
+      { text: '', illustrations: ['city'] },
+      { text: 'One.\n\nTwo.', illustrations: ['franks'] },
+    ]
+    const joined = joinPictureOnlyScenes(scenes)
+    expect(joined).toEqual(scenes)
+    expect(leadSceneIndex(joined)).toBe(1)
+    expect(layoutScene(joined[0].text, 1, leadSceneIndex(joined) === 0)).toEqual([{ kind: 'picture', index: 0 }])
+  })
+
+  test('without one, the first scene leads', () => {
+    expect(leadSceneIndex([{ text: 'Once.' }, { text: '' }])).toBe(0)
   })
 })

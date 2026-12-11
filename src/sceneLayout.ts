@@ -69,7 +69,9 @@ export function layoutScene(text: string, pictureCount: number, lead = false): S
 
 // A scene with pictures and no text (the importer's overflow when a scene has more pictures than one scene
 // may hold) is shown as part of the scene before it, with no divider, so its pictures are spread through
-// that scene's text too.
+// that scene's text too. At the very start there's no scene before it, so it stays: an opening picture,
+// shown above the story's first words (only when the author puts it there; otherwise a story begins with
+// text).
 export function joinPictureOnlyScenes<S extends { text: string; illustrations: unknown[] }>(scenes: S[]): S[] {
   const joined: S[] = []
   for (const scene of scenes) {
@@ -79,4 +81,10 @@ export function joinPictureOnlyScenes<S extends { text: string; illustrations: u
     } else joined.push(scene)
   }
   return joined
+}
+
+// The scene whose first picture follows its first paragraph (`lead` in layoutScene): the first with text,
+// after any opening picture.
+export function leadSceneIndex(scenes: { text: string }[]) {
+  return scenes.findIndex((scene) => scene.text.trim() !== '')
 }

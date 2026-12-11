@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatedIllustration } from './AnimatedIllustration'
 import type { Picture } from './Lightbox'
 
 // A story's picture. Most fit the column, as before. A wide picture (a panorama) that would look small
@@ -22,6 +23,9 @@ const RING = 'rounded-2xl ring-4 ring-orange-500 ring-offset-4 ring-offset-trans
 
 export function Illustration({
   picture,
+  video,
+  videoLabel,
+  dark = false,
   maxHeight,
   start = 'center',
   pan = false,
@@ -31,6 +35,12 @@ export function Illustration({
   className = '',
 }: {
   picture: Picture
+  // The picture's animation, if it has one: shown by AnimatedIllustration, with the picture as its still.
+  video?: string | null
+  // What tapping it shows, after "Tap the picture to": "see the giant’s shadow".
+  videoLabel?: string
+  // Reading mode's dark page (for the play button's colours).
+  dark?: boolean
   // The tallest a picture may be, as a CSS length ("28rem", "60vh").
   maxHeight: string
   // Where a panorama starts: its middle (the story page) or its left edge (reading mode, which then pans).
@@ -136,6 +146,23 @@ export function Illustration({
       style={panorama ? undefined : { maxHeight }}
     />
   )
+
+  if (video) {
+    return (
+      <div ref={box} className={highlight ? RING : undefined}>
+        <AnimatedIllustration
+          poster={picture.url}
+          video={video}
+          label={videoLabel}
+          dark={dark}
+          alt={picture.alt}
+          maxHeight={maxHeight}
+          multiply={multiply}
+          className={className}
+        />
+      </div>
+    )
+  }
 
   if (!panorama) {
     return (

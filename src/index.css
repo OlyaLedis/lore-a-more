@@ -108,3 +108,31 @@
     animation: none;
   }
 }
+
+/* A story's first letter as a drop cap (src/dropCap.ts), three lines tall, in the story's serif. Browsers with
+   `initial-letter` (Chrome, Safari, phones) size and line it up exactly; others (Firefox) get a floated letter
+   of about the same size. */
+.drop-cap::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 3.6em;
+  line-height: 0.8;
+  margin: 0.08em 0.1em 0 0;
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .drop-cap::first-letter {
+    float: none;
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0 0.12em 0 0;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+.drop-cap-accent::first-letter {
+  color: var(--color-orange-700);
+}
+/* Reading mode's dark page. */
+.drop-cap-accent.on-dark::first-letter {
+  color: var(--color-orange-400);
+}

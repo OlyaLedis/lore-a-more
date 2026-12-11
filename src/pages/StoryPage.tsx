@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import type { Doc } from '../../convex/_generated/dataModel'
 import { CharacterCards } from '../components/CharacterCard'
+import { AskForStory } from '../components/IllustrationRequest'
 import { IllustratorCredit } from '../components/IllustratorCredit'
 import { IllustratorPicker } from '../components/IllustratorPicker'
 import { Illustration } from '../components/Illustration'
@@ -25,7 +26,8 @@ import { usePlaceStatus } from '../mapStatus'
 import { dotColor, mapCategory } from '../mapStories'
 import { useRecordView } from '../useRecordView'
 import { readPath, storyKey, storyPath } from '../storyLinks'
-import { joinPictureOnlyScenes, layoutScene } from '../sceneLayout'
+import { joinPictureOnlyScenes, layoutScene, leadSceneIndex } from '../sceneLayout'
+import { dropCapClass, useDropCapStyle } from '../dropCap'
 
 export default function StoryPage() {
   const { id = '' } = useParams()
@@ -35,6 +37,7 @@ export default function StoryPage() {
   const me = useQuery(api.users.me)
   const navigate = useNavigate()
   const [enlarged, setEnlarged] = useState<Picture | null>(null)
+  const dropCap = dropCapClass(useDropCapStyle())
   // Opened from a shared link, there's no page before it: the way back is Home (the chosen place's
   // stories, if there is one).
   const { place } = useSelectedPlace()
@@ -76,6 +79,8 @@ export default function StoryPage() {
               they're approved.
             </p>
           )}
+          {/* Ask for pictures: published stories only (the box shows nothing otherwise). */}
+          {story.status === 'approved' && <AskForStory storyId={story._id} />}
           {mine.revisionStatus === 'rejected' && (
             <p className="text-sm text-stone-600">
               Your latest changes were not approved, so readers still see the version below. Edit the
@@ -143,6 +148,8 @@ export default function StoryPage() {
               <figure key={ill.storageId} className="mt-6">
                 <Illustration
                   picture={{ url: ill.url, alt: ill.alt, credit: ill.credit }}
+                  video={ill.videoUrl}
+                  videoLabel={ill.videoLabel}
                   maxHeight="28rem"
                   onOpen={() => setEnlarged({ url: ill.url!, alt: ill.alt, credit: ill.credit })}
                 />
@@ -152,8 +159,9 @@ export default function StoryPage() {
               </figure>
             ),
         )
-        // The story begins with text; its first picture follows the first paragraph and the others are
-        // spread through the text, never two in a row (src/sceneLayout.ts).
+        // The story begins with text (or an opening picture the author put first); the first picture of the
+        // first scene with text follows its first paragraph and the others are spread through the text,
+        // never two in a row (src/sceneLayout.ts).
         return (
           <section key={scene.id} aria-label={scenes.length > 1 ? `Scene ${i + 1}` : undefined} className="mt-8">
             {/* ✦ between scenes only where text meets text: a scene with pictures ends with one, which
@@ -163,13 +171,15 @@ export default function StoryPage() {
                 ✦
               </div>
             )}
-            {layoutScene(scene.text, figures.length, i === 0).map((block, b) =>
+            {layoutScene(scene.text, figures.length, i === leadSceneIndex(scenes)).map((block, b) =>
               block.kind === 'picture' ? (
                 figures[block.index]
               ) : (
                 <div
                   key={`t${block.index}`}
-                  className={`prose prose-stone prose-lg max-w-none whitespace-pre-wrap font-serif ${b > 0 ? 'mt-6' : ''}`}
+                  className={`prose prose-stone prose-lg max-w-none whitespace-pre-wrap font-serif ${b > 0 ? 'mt-6' : ''} ${
+                    i === leadSceneIndex(scenes) && b === 0 ? dropCap : ''
+                  }`}
                 >
                   {block.text}
                 </div>
