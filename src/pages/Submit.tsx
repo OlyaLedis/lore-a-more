@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from 'convex/react'
 import { ConvexError } from 'convex/values'
+import { NAMES, type StoryLanguage } from '../storyLanguage'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
@@ -40,6 +41,7 @@ type StoryValues = {
   ageRange: AgeRange
   themes: StoryTheme[]
   source: StorySource
+  originalLanguage: StoryLanguage
 }
 
 type Initial = {
@@ -52,6 +54,7 @@ type Initial = {
   ageRange?: AgeRange
   themes: StoryTheme[]
   source?: StorySource
+  originalLanguage?: StoryLanguage
 }
 
 // New story.
@@ -148,6 +151,7 @@ export function EditStory() {
         ageRange: story.ageRange,
         themes,
         source: story.source,
+        originalLanguage: story.originalLanguage,
       }}
       back={back}
       onCancel={() => back?.go()}
@@ -186,6 +190,7 @@ function StoryForm({
   const [previewing, setPreviewing] = useState(false)
   const [category, setCategory] = useState<StoryCategory | undefined>(initial?.category)
   const [ageRange, setAgeRange] = useState<AgeRange | undefined>(initial?.ageRange)
+  const [originalLanguage, setOriginalLanguage] = useState<StoryLanguage>(initial?.originalLanguage ?? 'en')
   const [themes, setThemes] = useState<StoryTheme[]>(initial?.themes ?? [])
   const [source, setSource] = useState<StorySource | undefined>(initial?.source)
   const [location, setLocation] = useState<LocationDraft | null>(initial?.location ?? null)
@@ -220,6 +225,7 @@ function StoryForm({
         category,
         ageRange,
         themes,
+        originalLanguage,
         source: {
           kind: source.kind,
           detail: source.detail?.trim() || undefined,
@@ -316,6 +322,22 @@ function StoryForm({
                 className="sr-only"
               />
               {age}
+            </label>
+          ))}
+        </div>
+      </ChoiceGroup>
+
+      <ChoiceGroup legend="Language" hint="The language you wrote the story in. Readers can also read it in the other two, once it's translated.">
+        <div className="flex gap-2">
+          {(['en', 'de', 'ru'] as const).map((lang) => (
+            <label
+              key={lang}
+              className={`cursor-pointer rounded-full border px-5 py-2 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stone-900 ${
+                originalLanguage === lang ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white hover:border-stone-500'
+              }`}
+            >
+              <input type="radio" name="originalLanguage" value={lang} checked={originalLanguage === lang} onChange={() => setOriginalLanguage(lang)} className="sr-only" />
+              {NAMES[lang]}
             </label>
           ))}
         </div>

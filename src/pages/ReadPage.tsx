@@ -7,6 +7,8 @@ import { ReadingView } from '../components/ReadingView'
 import { useRecordView } from '../useRecordView'
 import { storyKey, storyPath } from '../storyLinks'
 import { previousPage } from '../backLink'
+import { LanguageSwitch, TranslationNote } from '../components/LanguageSwitch'
+import { useStoryLanguage } from '../storyLanguage'
 
 const positionKey = (id: string) => `storyplace.position.${id}`
 
@@ -31,6 +33,7 @@ export default function ReadPage() {
   )
   const savePosition = useMutation(api.library.saveReadingPosition)
   useRecordView(story)
+  const language = useStoryLanguage(story)
 
   const onPosition = useCallback(
     (anchor: string) => {
@@ -61,10 +64,17 @@ export default function ReadPage() {
 
   return (
     <ReadingView
-      title={story.title}
+      title={language.title}
       author={story.author}
       storyId={story._id}
-      scenes={story.scenes}
+      scenes={language.scenes}
+      lang={language.lang}
+      languageBar={(dark) => (
+        <>
+          <LanguageSwitch state={language} dark={dark} />
+          <TranslationNote state={language} dark={dark} />
+        </>
+      )}
       // The account's saved place wins; otherwise this browser's.
       initialAnchor={saved ?? localPosition(story._id)}
       onPosition={onPosition}

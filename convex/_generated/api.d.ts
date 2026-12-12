@@ -26,6 +26,8 @@ import type * as stories from "../stories.js";
 import type * as storyCards from "../storyCards.js";
 import type * as storyCodes from "../storyCodes.js";
 import type * as taxonomy from "../taxonomy.js";
+import type * as translate from "../translate.js";
+import type * as translations from "../translations.js";
 import type * as users from "../users.js";
 
 import type {
@@ -53,6 +55,8 @@ declare const fullApi: ApiFromModules<{
   storyCards: typeof storyCards;
   storyCodes: typeof storyCodes;
   taxonomy: typeof taxonomy;
+  translate: typeof translate;
+  translations: typeof translations;
   users: typeof users;
 }>;
 

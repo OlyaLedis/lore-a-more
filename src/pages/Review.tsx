@@ -30,6 +30,10 @@ export default function Review() {
         <Link to="/admin/illustrators" className="underline underline-offset-4 hover:text-stone-900">
           Manage illustrators
         </Link>
+        {' · '}
+        <Link to="/admin/translations" className="underline underline-offset-4 hover:text-stone-900">
+          Translations
+        </Link>
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">New stories</h2>

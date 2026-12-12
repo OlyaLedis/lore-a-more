@@ -104,6 +104,8 @@ export default defineSchema({
     .index("phone", ["phone"]),
   stories: defineTable({
     title: v.string(),
+    // The language the story is written in (convex/translations.ts). Missing on older stories: English.
+    originalLanguage: v.optional(v.union(v.literal("en"), v.literal("de"), v.literal("ru"))),
     // The whole text. For stories with scenes it's derived from them, so feeds and search keep working.
     body: v.string(),
     scenes: v.optional(v.array(scene)),
@@ -145,6 +147,7 @@ export default defineSchema({
     storyId: v.id("stories"),
     authorId: v.id("users"),
     title: v.string(),
+    originalLanguage: v.optional(v.union(v.literal("en"), v.literal("de"), v.literal("ru"))),
     body: v.string(),
     scenes: v.optional(v.array(scene)),
     cover: v.optional(storyCover),
@@ -260,6 +263,51 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_nameKey", ["nameKey"]),
+
+  // A story in another language (convex/translations.ts), stored when it's made so readers always get
+  // the same text: one row per story and language, scene by scene with the original's scene ids, so
+  // scenes stay aligned. "auto" until an admin marks it "reviewed". Each scene keeps the original text it
+  // was translated from (`source`), so a change to the original marks that scene `stale` (and the version
+  // `needsUpdate`) instead of silently replacing it; `edited` scenes were changed by hand and are never
+  // re-translated without the admin confirming.
+  storyTranslations: defineTable({
+    storyId: v.id("stories"),
+    language: v.union(v.literal("en"), v.literal("de"), v.literal("ru")),
+    status: v.union(v.literal("auto"), v.literal("reviewed")),
+    needsUpdate: v.boolean(),
+    title: v.string(),
+    titleSource: v.string(),
+    titleEdited: v.boolean(),
+    scenes: v.array(
+      v.object({
+        sceneId: v.string(),
+        text: v.string(),
+        source: v.string(),
+        edited: v.boolean(),
+        stale: v.boolean(),
+      }),
+    ),
+    // Which model made the automatic text, and when.
+    model: v.optional(v.string()),
+    translatedAt: v.optional(v.number()),
+    reviewedAt: v.optional(v.number()),
+    // The last automatic translation that failed, for the admin screen.
+    lastError: v.optional(v.string()),
+  })
+    .index("by_storyId_and_language", ["storyId", "language"])
+    .index("by_language_and_status", ["language", "status"]),
+
+  // Names with a fixed spelling in each language (people, places, creatures, objects), given to every
+  // translation. Admins edit it at /admin/glossary.
+  glossary: defineTable({
+    kind: v.union(v.literal("person"), v.literal("place"), v.literal("creature"), v.literal("object")),
+    en: v.string(),
+    de: v.string(),
+    ru: v.string(),
+    note: v.optional(v.string()),
+    // `en` in lower case, so the same name isn't added twice.
+    key: v.string(),
+  }).index("by_key", ["key"]),
 
   // Someone reading a story aloud in their own voice (convex/recordings.ts). Every recording waits for an
   // admin; only approved ones play anywhere. "public" ones are listed on the story page; "link" ones only

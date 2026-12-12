@@ -29,6 +29,8 @@ import { useRecordView } from '../useRecordView'
 import { readPath, storyKey, storyPath } from '../storyLinks'
 import { joinPictureOnlyScenes, layoutScene, leadSceneIndex } from '../sceneLayout'
 import { dropCapClass, useDropCapStyle } from '../dropCap'
+import { LanguageSwitch, TranslationNote } from '../components/LanguageSwitch'
+import { useStoryLanguage } from '../storyLanguage'
 
 export default function StoryPage() {
   const { id = '' } = useParams()
@@ -39,6 +41,8 @@ export default function StoryPage() {
   const navigate = useNavigate()
   const [enlarged, setEnlarged] = useState<Picture | null>(null)
   const dropCap = dropCapClass(useDropCapStyle())
+  // The story in the reader's chosen language, when it has a stored translation.
+  const language = useStoryLanguage(story)
   // Opened from a shared link, there's no page before it: the way back is Home (the chosen place's
   // stories, if there is one).
   const { place } = useSelectedPlace()
@@ -108,7 +112,9 @@ export default function StoryPage() {
           )}
         </p>
       )}
-      <h1 className={`${story.category ? 'mt-0.5' : 'mt-4'} font-serif text-4xl font-bold leading-tight`}>{story.title}</h1>
+      <h1 className={`${story.category ? 'mt-0.5' : 'mt-4'} font-serif text-4xl font-bold leading-tight`} lang={language.lang}>
+        {language.title}
+      </h1>
       {story.location?.place && (
         <p className="mt-2 text-stone-500">
           {/* Published stories are on the Map tab: each part of the place shows it there. */}
@@ -144,7 +150,9 @@ export default function StoryPage() {
           <SeasonalToggle storyId={story._id} />
         </div>
       )}
-      {joinPictureOnlyScenes(story.scenes).map((scene, i, scenes) => {
+      <LanguageSwitch state={language} className="mt-6" />
+      <TranslationNote state={language} className="mt-2" />
+      {joinPictureOnlyScenes(language.scenes).map((scene, i, scenes) => {
         const figures = scene.illustrations.map(
           (ill) =>
             ill.url && (
@@ -166,7 +174,7 @@ export default function StoryPage() {
         // first scene with text follows its first paragraph and the others are spread through the text,
         // never two in a row (src/sceneLayout.ts).
         return (
-          <section key={scene.id} aria-label={scenes.length > 1 ? `Scene ${i + 1}` : undefined} className="mt-8">
+          <section key={scene.id} lang={language.lang} aria-label={scenes.length > 1 ? `Scene ${i + 1}` : undefined} className="mt-8">
             {/* ✦ between scenes only where text meets text: a scene with pictures ends with one, which
                 already divides it from the next. */}
             {i > 0 && scenes[i - 1].illustrations.length === 0 && (

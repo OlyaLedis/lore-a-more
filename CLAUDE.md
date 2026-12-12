@@ -124,6 +124,17 @@ browser at print size (A6, 148 × 105 mm plus 3 mm bleed, 300 dpi = 1819 × 1311
 "TEST MODE, coming soon". The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
 show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
 
+**Stored translations** (`convex/translations.ts`, `convex/translate.ts`). Stories are translated when written, never while read:
+each story has an `originalLanguage` (en/de/ru, default en; a Language choice in the story form) and one `storyTranslations` row per
+other language, scene by scene with the original's scene ids. `translate:run` (internal Node action) calls Claude (`MODEL`,
+`ANTHROPIC_API_KEY` in Convex env, server only) with the whole story and the admin glossary (`glossary` table, `/admin/glossary`).
+A translation is "auto" until an admin marks it "reviewed" (readers of an auto one see a note). When an approved edit or a
+re-import changes the original, `originalChanged` marks the changed scenes `stale` and the row `needsUpdate`; nothing is replaced,
+scenes edited by hand are kept unless re-translated with confirmation, and "Mark as reviewed" waits until nothing is stale. It
+re-translates by itself only with `TRANSLATE_AUTOMATICALLY=on`. Admin screens: `/admin/translations` (overview, Translate) and
+`/admin/translations/:id/:lang` (side by side). Readers get "Read in: EN · DE · RU" (`LanguageSwitch`, `useStoryLanguage`, choice in
+localStorage) once a story has a translation.
+
 **Map style.** All maps use `BaseMap` (`src/components/StoryMap.tsx`). Its base map comes from
 `src/mapStyle.ts`, where all zoom levels are Leaflet's, the same as the position strip shows.
 - `CalmBase` draws MapTiler "Dataviz Light" from its vector style with MapLibre (via

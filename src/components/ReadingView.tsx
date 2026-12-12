@@ -72,6 +72,8 @@ export function ReadingView({
   onPosition,
   onClose,
   closeLabel = 'Close',
+  languageBar,
+  lang,
 }: {
   title: string
   author?: string
@@ -84,6 +86,10 @@ export function ReadingView({
   onPosition?: (anchor: string) => void
   onClose: () => void
   closeLabel?: string
+  // "Read in: EN · DE · RU" and the note on an automatic translation, drawn for the light or dark page.
+  languageBar?: (dark: boolean) => ReactNode
+  // The language of the story text shown.
+  lang?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
@@ -375,12 +381,14 @@ export function ReadingView({
         ref={scrollRef}
         tabIndex={0}
         aria-label="Story text"
+        lang={lang}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none"
       >
         <div className="mx-auto max-w-3xl px-6 pb-[60vh] pt-[18vh] sm:px-10">
-          <h1 className="font-serif text-4xl font-bold leading-tight sm:text-6xl">{title}</h1>
+          <h1 lang={lang} className="font-serif text-4xl font-bold leading-tight sm:text-6xl">{title}</h1>
           <p className={`mt-3 text-lg ${quiet}`}>{byline(author)}</p>
           {storyId && <IllustratorCredit storyId={storyId} className={`mt-1 text-lg ${quiet}`} />}
+          {languageBar && <div className="mt-4 space-y-2">{languageBar(dark)}</div>}
 
           {blocks.map(({ scene, layout }, sceneIndex) => {
               const figures = scene.illustrations.map((ill, i) => {

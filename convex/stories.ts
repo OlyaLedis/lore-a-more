@@ -25,6 +25,7 @@ import {
 import { internal } from "./_generated/api";
 import { newStoryCode, storyFromLink } from "./storyCodes";
 import { deleteRecordingsOf } from "./recordings";
+import { language, originalChanged } from "./translations";
 import { requireAdmin, requireUser } from "./users";
 
 const MAX_TITLE = 120;
@@ -50,6 +51,8 @@ const storyInput = {
   ageRange: ageRange,
   themes: v.array(storyTheme),
   source: storySource,
+  // The language it's written in; English when left out (convex/translations.ts).
+  originalLanguage: v.optional(language),
 };
 export const storyInputObject = v.object(storyInput);
 
@@ -109,6 +112,7 @@ export async function cleanStoryInput(
     ageRange: args.ageRange,
     themes,
     source,
+    originalLanguage: args.originalLanguage ?? "en",
   };
   return { ...content, searchText: searchTextFor(content) };
 }
@@ -269,6 +273,7 @@ export const editable = query({
       location: latest.location,
       category: latest.category,
       ageRange: latest.ageRange,
+      originalLanguage: latest.originalLanguage ?? "en",
       themes: latest.themes,
       source: latest.source,
     };
@@ -368,6 +373,9 @@ export const remove = mutation({
     await deleteByStory(ctx, "storyIllustrators", id);
     await deleteByStory(ctx, "illustrationRequests", id);
     await deleteRecordingsOf(ctx, id);
+    for await (const t of ctx.db.query("storyTranslations").withIndex("by_storyId_and_language", (q) => q.eq("storyId", id))) {
+      await ctx.db.delete(t._id);
+    }
     await ctx.db.delete(id);
     // Once the story is gone, so a placeholder tile it shared with other stories is kept for them only.
     await deleteUnusedFiles(ctx, new Set([...filesOf(story), ...filesOf(revision)]));
@@ -408,6 +416,8 @@ export const review = mutation({
       status: decision,
       approvedAt: decision === "approved" ? Date.now() : undefined,
     });
+    // Published text: its translations are checked against it (and made, when that's switched on).
+    if (decision === "approved") await originalChanged(ctx, id);
   },
 });
 
@@ -450,8 +460,8 @@ export const reviewRevision = mutation({
       return;
     }
     const story = await ctx.db.get(revision.storyId);
-    const { title, body, scenes, cover, author, location, category, ageRange, themes, source } = revision;
-    const content = { title, body, scenes, cover, author, location, category, ageRange, themes, source };
+    const { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage } = revision;
+    const content = { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage };
     await ctx.db.patch(revision.storyId, {
       ...content,
       searchText: searchTextFor(content),
@@ -460,6 +470,7 @@ export const reviewRevision = mutation({
     await ctx.db.delete(id);
     // Pictures the approved edit no longer uses.
     await deleteUnusedFiles(ctx, filesOf(story), filesOf(revision));
+    await originalChanged(ctx, revision.storyId);
   },
 });
 
