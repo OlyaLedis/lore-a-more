@@ -15,6 +15,17 @@
   }
 }
 
+/* "Places where we told stories": an apple beside a story's dot (ApplePin in StoryMap.tsx). */
+.sp-apple {
+  background: none;
+  border: 0;
+}
+.sp-apple img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
 /* Story dots on maps (see StoryPin). The marker element is a 24px invisible hit area; the dot inside
    grows on hover and while its story is open. Plain colour, no outline. */
 .sp-dot-hit {

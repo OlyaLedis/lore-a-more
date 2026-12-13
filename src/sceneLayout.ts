@@ -4,10 +4,16 @@
 // paragraph is divided between sentences to make room. Only when the text runs out of sentences (a
 // scene of one sentence with three pictures) do pictures meet; nothing is ever dropped.
 
-export type SceneBlock = { kind: 'text'; text: string; index: number } | { kind: 'picture'; index: number }
+import { insertName, separateInserts } from '../convex/inserts'
+
+// An insert ({{flag-shots}} on a line of its own, src/inserts/) is a block of its own, like a paragraph.
+export type SceneBlock =
+  | { kind: 'text'; text: string; index: number }
+  | { kind: 'insert'; name: string; index: number }
+  | { kind: 'picture'; index: number }
 
 export function paragraphsOf(text: string) {
-  return text
+  return separateInserts(text)
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean)
@@ -61,8 +67,8 @@ export function layoutScene(text: string, pictureCount: number, lead = false): S
     following[slot].push(leading + k - 1)
   }
 
-  return pieces.flatMap((piece, i) => [
-    { kind: 'text' as const, text: piece, index: i },
+  return pieces.flatMap((piece, i): SceneBlock[] => [
+    insertName(piece) ? { kind: 'insert', name: insertName(piece)!, index: i } : { kind: 'text', text: piece, index: i },
     ...following[i].map((index) => ({ kind: 'picture' as const, index })),
   ])
 }

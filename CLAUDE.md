@@ -101,7 +101,8 @@ added later as an optional field; there is no audio now.
 **Your Voice recordings** (`voice-postcards-spec.md`, Phase 1 done; postcards are Phases 2–3). Anyone signed in can record a
 reading of a published story at `/story/<code>/record`, scene by scene: one clip per scene with text (`convex/readingScenes.ts`;
 picture-only scenes get none and lend their picture to the next), each showing its picture and text, with dots for the scenes done,
-play back and Re-record (MediaRecorder: WebM in Chrome, MP4 in Safari). Silence at a clip's start and end is found in the browser by
+play back, Re-record, and a trash icon to delete the take (`removeClip`; another at the bottom, "Delete recording", throws
+the whole draft away; both ask first) (MediaRecorder: WebM in Chrome, MP4 in Safari). Silence at a clip's start and end is found in the browser by
 loudness (`src/trimSilence.ts`) and stored as `trimStart` / `trimEnd`; the file is kept as recorded. Clips are saved as they're made in
 a "draft" (one per person and story, listed in My recordings with Continue recording); Send for review needs every scene. Or one file
 is uploaded (mp3, m4a, mp4, wav, webm; 20 MB, 20 minutes) and the person marks each scene change by ear (`sceneStarts`). Recordings
@@ -124,16 +125,41 @@ browser at print size (A6, 148 × 105 mm plus 3 mm bleed, 300 dpi = 1819 × 1311
 "TEST MODE, coming soon". The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
 show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
 
-**Stored translations** (`convex/translations.ts`, `convex/translate.ts`). Stories are translated when written, never while read:
-each story has an `originalLanguage` (en/de/ru, default en; a Language choice in the story form) and one `storyTranslations` row per
-other language, scene by scene with the original's scene ids. `translate:run` (internal Node action) calls Claude (`MODEL`,
-`ANTHROPIC_API_KEY` in Convex env, server only) with the whole story and the admin glossary (`glossary` table, `/admin/glossary`).
-A translation is "auto" until an admin marks it "reviewed" (readers of an auto one see a note). When an approved edit or a
-re-import changes the original, `originalChanged` marks the changed scenes `stale` and the row `needsUpdate`; nothing is replaced,
-scenes edited by hand are kept unless re-translated with confirmation, and "Mark as reviewed" waits until nothing is stale. It
-re-translates by itself only with `TRANSLATE_AUTOMATICALLY=on`. Admin screens: `/admin/translations` (overview, Translate) and
-`/admin/translations/:id/:lang` (side by side). Readers get "Read in: EN · DE · RU" (`LanguageSwitch`, `useStoryLanguage`, choice in
-localStorage) once a story has a translation.
+**Closing ritual and "Our basket".** Every published story ends (story page and reading mode, via `ReadingView`'s `ending`) with
+`ClosingRitual`: "And three apples fell from heaven…", apples for the teller, the listener, and the one who heeds. The third is
+locked until the first two fall, then asks the teller "Did your listener ask a question or talk about the story?" ("Yes, we
+talked" fills it; "Not this time" leaves it waiting, warmly). Then a "look for" line: the story's optional `lookFor` (author-written
+in the form, or a `Look for:` line in a story folder; `import-legends` keeps it), else a general line naming the place. Rules are in
+`src/ritual.ts`. Apples are never points: no totals, counts, scores, streaks, or badges anywhere readers look. The apple pictures are
+`public/apples/apple-empty.svg` and `apple-full.svg` (`Apple.tsx`), placeholders for hand-drawn artwork. A story is told when the
+first two apples fall: it goes into "Our basket" (`BASKET_NAME` in `src/basket.ts`), kept only in this phone's localStorage
+(`storyplace.basket`, `useBasket`), no account needed, never sent anywhere; a story shows once, with the day last told and two or
+three apples (the third, once fallen, stays). "To tell" (the story page button that replaced Save) is the phone's list of stories
+saved for later; a told story leaves it. Saved stories from the old Save (`savedStories`, server) are copied into "To tell" once per
+account on each phone (`useBasketMigration`); the server rows are kept, and nothing writes them now. The Library shows the basket
+and "To tell" to everyone (tiles from `library.cards`), then Recently Played and Places You've Been when signed in. The Map tab shows
+told stories as apples beside their dots ("Places where we told stories", a switch shown when the basket has any). When the teller
+answers, one anonymous record goes to `rituals` (`rituals:record`: `{ storyId, thirdApple, day }` only, never the user; published
+stories only; the phone sends at most one per story per day and retries if offline). `rituals:shareOfYes` (admins, shown on Review as
+"The third apple") gives the share of "yes" per story and overall; "Not this time" is the denominator.
+
+**Story languages** (`TRANSLATION.md`, `convex/translations.ts`, `src/storyLanguage.ts`). The app's interface is English only;
+a story's own words can be read in Russian, German or English. Each language version is a hand-checked file in the repo,
+`stories/<code>/ru.md`, `de.md`, `en.md` (title, then each scene with text under its scene id, `## s1`; format in
+`src/storyFiles.ts`) with `meta.json` naming the original; the app never translates (Claude translates in the terminal on
+request, by `TRANSLATION.md`). `node scripts/story-languages.ts export|check|import`
+starts files from the app's text, checks them (same scenes and inserts in every language), and loads them
+(`translations:importStory`, internal: replaces the story's versions, published stories only reach readers). The story's own
+text (`title`/`scenes` in `originalLanguage`, default en) still feeds cards, search, and recordings, and counts as the version in
+its language unless a file replaces it. On the story page and in reading mode a small RU / DE / EN switch (`LanguageSwitch`)
+changes only the story's words; the choice is kept in localStorage for every story, the first time from the phone's language
+(ru → RU, de → DE, else EN). A language with no version shows the original with "Not translated yet"; a scene missing from a
+version (the story changed after loading) keeps its own text. A translation shows the original's title under its own (`OriginalTitle`) and one line in its own
+language naming the original's ("Automatisch aus dem Russischen übersetzt.", `TRANSLATED_FROM`). Translations follow `TRANSLATION.md` and `GLOSSARY.md`, and since 2026-12-13 are loaded without
+Olga reading them first (production still needs her "y"). A general feedback form (text, translation, illustration) is planned. **Inserts**: a line holding only `{{name}}` (same in every
+language) shows the insert `name` from `src/inserts/` (`INSERTS` in `registry.ts`), which gets the story's language and shows its own words in it;
+`convex/inserts.ts` keeps markers out of `body` (search, excerpts) and `readingScenes` (recording, listening). Add one by
+writing its component and a line in `INSERTS`.
 
 **Map style.** All maps use `BaseMap` (`src/components/StoryMap.tsx`). Its base map comes from
 `src/mapStyle.ts`, where all zoom levels are Leaflet's, the same as the position strip shows.

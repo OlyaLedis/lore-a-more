@@ -25,7 +25,7 @@ import {
 import { internal } from "./_generated/api";
 import { newStoryCode, storyFromLink } from "./storyCodes";
 import { deleteRecordingsOf } from "./recordings";
-import { language, originalChanged } from "./translations";
+import { deleteTranslationsOf, language } from "./translations";
 import { requireAdmin, requireUser } from "./users";
 
 const MAX_TITLE = 120;
@@ -36,6 +36,7 @@ const MAX_MAP_STORIES = 500;
 const MAP_EXCERPT = 280;
 const MAX_SOURCE = 300;
 const MAX_SOURCE_URL = 500;
+const MAX_LOOK_FOR = 200;
 
 // What an author writes, for both new stories and edits. New input must say how precise the
 // location is, and must have a category, age range, and source.
@@ -53,6 +54,8 @@ const storyInput = {
   source: storySource,
   // The language it's written in; English when left out (convex/translations.ts).
   originalLanguage: v.optional(language),
+  // Something to look for at the place, shown after the closing ritual.
+  lookFor: v.optional(v.string()),
 };
 export const storyInputObject = v.object(storyInput);
 
@@ -101,6 +104,10 @@ export async function cleanStoryInput(
     throw new ConvexError("The source link must be a web address starting with https:// or http://.");
   const source = { kind: args.source.kind, detail, url };
 
+  const lookFor = args.lookFor?.trim() || undefined;
+  if (lookFor && lookFor.length > MAX_LOOK_FOR)
+    throw new ConvexError(`"Look for" must be ${MAX_LOOK_FOR} characters or fewer.`);
+
   const content = {
     title,
     body,
@@ -113,6 +120,7 @@ export async function cleanStoryInput(
     themes,
     source,
     originalLanguage: args.originalLanguage ?? "en",
+    lookFor,
   };
   return { ...content, searchText: searchTextFor(content) };
 }
@@ -150,6 +158,7 @@ async function deleteByStory(
     | "savedStories"
     | "storyViews"
     | "placeVisits"
+    | "rituals"
     | "collectionEntries"
     | "readingPositions"
     | "characterStories"
@@ -274,6 +283,7 @@ export const editable = query({
       category: latest.category,
       ageRange: latest.ageRange,
       originalLanguage: latest.originalLanguage ?? "en",
+      lookFor: latest.lookFor,
       themes: latest.themes,
       source: latest.source,
     };
@@ -368,14 +378,13 @@ export const remove = mutation({
     await deleteByStory(ctx, "savedStories", id);
     await deleteByStory(ctx, "storyViews", id);
     await deleteByStory(ctx, "placeVisits", id);
+    await deleteByStory(ctx, "rituals", id);
     await deleteByStory(ctx, "collectionEntries", id);
     await deleteByStory(ctx, "characterStories", id);
     await deleteByStory(ctx, "storyIllustrators", id);
     await deleteByStory(ctx, "illustrationRequests", id);
     await deleteRecordingsOf(ctx, id);
-    for await (const t of ctx.db.query("storyTranslations").withIndex("by_storyId_and_language", (q) => q.eq("storyId", id))) {
-      await ctx.db.delete(t._id);
-    }
+    await deleteTranslationsOf(ctx, id);
     await ctx.db.delete(id);
     // Once the story is gone, so a placeholder tile it shared with other stories is kept for them only.
     await deleteUnusedFiles(ctx, new Set([...filesOf(story), ...filesOf(revision)]));
@@ -416,8 +425,6 @@ export const review = mutation({
       status: decision,
       approvedAt: decision === "approved" ? Date.now() : undefined,
     });
-    // Published text: its translations are checked against it (and made, when that's switched on).
-    if (decision === "approved") await originalChanged(ctx, id);
   },
 });
 
@@ -460,8 +467,8 @@ export const reviewRevision = mutation({
       return;
     }
     const story = await ctx.db.get(revision.storyId);
-    const { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage } = revision;
-    const content = { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage };
+    const { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage, lookFor } = revision;
+    const content = { title, body, scenes, cover, author, location, category, ageRange, themes, source, originalLanguage, lookFor };
     await ctx.db.patch(revision.storyId, {
       ...content,
       searchText: searchTextFor(content),
@@ -470,7 +477,6 @@ export const reviewRevision = mutation({
     await ctx.db.delete(id);
     // Pictures the approved edit no longer uses.
     await deleteUnusedFiles(ctx, filesOf(story), filesOf(revision));
-    await originalChanged(ctx, revision.storyId);
   },
 });
 

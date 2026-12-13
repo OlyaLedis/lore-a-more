@@ -202,3 +202,32 @@ export const saveReadingPosition = mutation({
     return null;
   },
 });
+
+// The basket and "To tell" live only on the reader's phone (src/basket.ts), which keeps each story's code,
+// title, and place. This fills in the current card (its tile) for the published ones, in the order asked.
+// Anyone may ask: it only reads published stories.
+export const cards = query({
+  args: { ids: v.array(v.string()) },
+  handler: async (ctx, { ids }) => {
+    const valid = ids
+      .slice(0, 300)
+      .map((id) => ctx.db.normalizeId("stories", id))
+      .filter((id): id is Id<"stories"> => id !== null);
+    return await toCards(ctx, await publishedStories(ctx, valid));
+  },
+});
+
+// All of the signed-in reader's saved stories (Save, before the basket), oldest first, so the phone can
+// copy them once into "To tell". The rows stay as they are.
+export const savedForBasket = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const rows = await ctx.db
+      .query("savedStories")
+      .withIndex("by_userId_and_savedAt", (q) => q.eq("userId", userId))
+      .take(500);
+    return { userId, stories: await toCards(ctx, await publishedStories(ctx, rows.map((r) => r.storyId))) };
+  },
+});

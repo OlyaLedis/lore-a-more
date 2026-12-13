@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import type { Doc } from '../../convex/_generated/dataModel'
 import { CharacterCards } from '../components/CharacterCard'
+import { ClosingRitual } from '../components/ClosingRitual'
+import { basketStoryOf } from '../basket'
 import { AskForStory } from '../components/IllustrationRequest'
 import { ListenBlock, RecordInvite } from '../components/Voices'
 import { IllustratorCredit } from '../components/IllustratorCredit'
@@ -28,8 +30,9 @@ import { dotColor, mapCategory } from '../mapStories'
 import { useRecordView } from '../useRecordView'
 import { readPath, storyKey, storyPath } from '../storyLinks'
 import { joinPictureOnlyScenes, layoutScene, leadSceneIndex } from '../sceneLayout'
+import { StoryInsert } from '../inserts'
 import { dropCapClass, useDropCapStyle } from '../dropCap'
-import { LanguageSwitch, TranslationNote } from '../components/LanguageSwitch'
+import { LanguageSwitch, OriginalTitle, TranslationNote } from '../components/LanguageSwitch'
 import { useStoryLanguage } from '../storyLanguage'
 
 export default function StoryPage() {
@@ -115,6 +118,7 @@ export default function StoryPage() {
       <h1 className={`${story.category ? 'mt-0.5' : 'mt-4'} font-serif text-4xl font-bold leading-tight`} lang={language.lang}>
         {language.title}
       </h1>
+      <OriginalTitle state={language} className="mt-1 text-lg" />
       {story.location?.place && (
         <p className="mt-2 text-stone-500">
           {/* Published stories are on the Map tab: each part of the place shows it there. */}
@@ -146,7 +150,7 @@ export default function StoryPage() {
       {story.status === 'approved' && <ListenBlock story={story} />}
       {story.status === 'approved' && (
         <div className="mt-5 flex flex-wrap items-start gap-2">
-          <ReaderActions storyId={story._id} hasPlace={story.location !== undefined} />
+          <ReaderActions story={basketStoryOf(story)} hasPlace={story.location !== undefined} />
           <SeasonalToggle storyId={story._id} />
         </div>
       )}
@@ -185,6 +189,8 @@ export default function StoryPage() {
             {layoutScene(scene.text, figures.length, i === leadSceneIndex(scenes)).map((block, b) =>
               block.kind === 'picture' ? (
                 figures[block.index]
+              ) : block.kind === 'insert' ? (
+                <StoryInsert key={`i${block.index}`} name={block.name} language={language.lang} />
               ) : (
                 <div
                   key={`t${block.index}`}
@@ -199,7 +205,11 @@ export default function StoryPage() {
           </section>
         )
       })}
-      {/* After the last scene: record your own reading (S1b). */}
+      {/* After the last paragraph: the closing ritual, three apples (src/ritual.ts). */}
+      {story.status === 'approved' && (
+        <ClosingRitual story={{ ...basketStoryOf(story), lookFor: story.lookFor }} className="mt-12" />
+      )}
+      {/* Then: record your own reading (S1b). */}
       {story.status === 'approved' && <RecordInvite story={story} />}
       <Lightbox picture={enlarged} onClose={() => setEnlarged(null)} />
       <CharacterCards storyId={story._id} />

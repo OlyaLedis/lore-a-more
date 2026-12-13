@@ -10,7 +10,6 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
-import { originalChanged } from "./translations";
 import { cleanStoryInput, storyInputObject } from "./stories";
 import { newStoryCode } from "./storyCodes";
 import { cleanCover, filesOf } from "./covers";
@@ -50,6 +49,8 @@ export const importLegends = internalMutation({
       // cover stays (one of the scene pictures or a cover of its own), so importing again never wipes them.
       const before = filesOf(existing);
       const kept = existing ? keepPictures(story, existing) : story;
+      // The legends file has no "Look for" line: one written later (a story folder, the edit form) stays.
+      if (kept.lookFor === undefined && existing?.lookFor) kept.lookFor = existing.lookFor;
       const content = await cleanStoryInput(
         ctx,
         { ...kept, author: BYLINE },
@@ -62,8 +63,6 @@ export const importLegends = internalMutation({
       if (existing) {
         await ctx.db.patch("stories", existing._id, content);
         await deleteUnusedFiles(ctx, before, filesOf(content));
-        // Changed text marks its translations out of date.
-        await originalChanged(ctx, existing._id);
         updated++;
       } else {
         await ctx.db.insert("stories", {
@@ -73,7 +72,7 @@ export const importLegends = internalMutation({
           status: "approved",
           approvedAt: Date.now(),
           code: await newStoryCode(ctx),
-        }).then((id) => originalChanged(ctx, id));
+        });
         added++;
       }
     }

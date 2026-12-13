@@ -3,6 +3,8 @@ import type { Id } from '../../convex/_generated/dataModel'
 import { byline } from '../format'
 import { CloseIcon } from './Icons'
 import { joinPictureOnlyScenes, layoutScene, leadSceneIndex } from '../sceneLayout'
+import { StoryInsert } from '../inserts'
+import { storyLanguageOf } from '../storyLanguage'
 import { dropCapClass, useDropCapStyle } from '../dropCap'
 import { Illustration } from './Illustration'
 import { IllustratorCredit } from './IllustratorCredit'
@@ -74,6 +76,7 @@ export function ReadingView({
   closeLabel = 'Close',
   languageBar,
   lang,
+  ending,
 }: {
   title: string
   author?: string
@@ -90,6 +93,8 @@ export function ReadingView({
   languageBar?: (dark: boolean) => ReactNode
   // The language of the story text shown.
   lang?: string
+  // After the last paragraph, before "The end": the closing ritual, drawn for the light or dark page.
+  ending?: (dark: boolean) => ReactNode
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
@@ -448,6 +453,9 @@ export function ReadingView({
                 )}
                 {layout.map((block, b) => {
                   if (block.kind === 'picture') return figures[block.index]
+                  if (block.kind === 'insert') {
+                    return <StoryInsert key={`i${block.index}`} name={block.name} language={storyLanguageOf(lang)} dark={dark} />
+                  }
                   const anchor = `${scene.id}:${block.index}`
                   return (
                     <p
@@ -468,6 +476,8 @@ export function ReadingView({
               </section>
             )
           })}
+
+          {ending && <div className="mt-20">{ending(dark)}</div>}
 
           <div className="mt-20 text-center">
             <p className="font-serif text-3xl font-semibold">The end</p>

@@ -4,10 +4,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { ReadingView } from '../components/ReadingView'
+import { ClosingRitual } from '../components/ClosingRitual'
+import { basketStoryOf } from '../basket'
 import { useRecordView } from '../useRecordView'
 import { storyKey, storyPath } from '../storyLinks'
 import { previousPage } from '../backLink'
-import { LanguageSwitch, TranslationNote } from '../components/LanguageSwitch'
+import { LanguageSwitch, OriginalTitle, TranslationNote } from '../components/LanguageSwitch'
 import { useStoryLanguage } from '../storyLanguage'
 
 const positionKey = (id: string) => `storyplace.position.${id}`
@@ -71,6 +73,7 @@ export default function ReadPage() {
       lang={language.lang}
       languageBar={(dark) => (
         <>
+          <OriginalTitle state={language} dark={dark} className="text-xl" />
           <LanguageSwitch state={language} dark={dark} />
           <TranslationNote state={language} dark={dark} />
         </>
@@ -78,6 +81,12 @@ export default function ReadPage() {
       // The account's saved place wins; otherwise this browser's.
       initialAnchor={saved ?? localPosition(story._id)}
       onPosition={onPosition}
+      // The closing ritual, for published stories (the basket and the anonymous record need one).
+      ending={
+        story.status === 'approved'
+          ? (dark) => <ClosingRitual story={{ ...basketStoryOf(story), lookFor: story.lookFor }} dark={dark} />
+          : undefined
+      }
       // Back to the story page. Usually that's the page before (Read together), so go back rather than
       // add it again, or the story's back link would lead into reading mode.
       onClose={() => {

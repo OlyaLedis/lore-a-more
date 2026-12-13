@@ -42,6 +42,7 @@ type StoryValues = {
   themes: StoryTheme[]
   source: StorySource
   originalLanguage: StoryLanguage
+  lookFor?: string
 }
 
 type Initial = {
@@ -55,6 +56,7 @@ type Initial = {
   themes: StoryTheme[]
   source?: StorySource
   originalLanguage?: StoryLanguage
+  lookFor?: string
 }
 
 // New story.
@@ -152,6 +154,7 @@ export function EditStory() {
         themes,
         source: story.source,
         originalLanguage: story.originalLanguage,
+        lookFor: story.lookFor ?? '',
       }}
       back={back}
       onCancel={() => back?.go()}
@@ -192,6 +195,7 @@ function StoryForm({
   const [ageRange, setAgeRange] = useState<AgeRange | undefined>(initial?.ageRange)
   const [originalLanguage, setOriginalLanguage] = useState<StoryLanguage>(initial?.originalLanguage ?? 'en')
   const [themes, setThemes] = useState<StoryTheme[]>(initial?.themes ?? [])
+  const [lookFor, setLookFor] = useState(initial?.lookFor ?? '')
   const [source, setSource] = useState<StorySource | undefined>(initial?.source)
   const [location, setLocation] = useState<LocationDraft | null>(initial?.location ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -226,6 +230,7 @@ function StoryForm({
         ageRange,
         themes,
         originalLanguage,
+        lookFor: lookFor.trim() || undefined,
         source: {
           kind: source.kind,
           detail: source.detail?.trim() || undefined,
@@ -376,6 +381,22 @@ function StoryForm({
       </ChoiceGroup>
 
       <LocationField value={location} onChange={setLocation} />
+      {/* Shown after the closing ritual at the end of the story. */}
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">
+          Something to look for at the place <span className="font-normal text-stone-500">(optional)</span>
+        </span>
+        <span className="mb-2 block text-sm text-stone-500">
+          One sentence for families who go there, shown at the end of the story. Only what's really there.
+        </span>
+        <input
+          className={inputClass}
+          value={lookFor}
+          onChange={(e) => setLookFor(e.target.value)}
+          maxLength={200}
+          placeholder="Look for the dent in the rock where the giant stamped his foot."
+        />
+      </label>
 
       {coverDraft.kind === 'image' && shownCover.kind === 'colors' && (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">

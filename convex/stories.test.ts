@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { oneScene, setupUsers } from "./test.setup";
+import { baseStory, oneScene, setupUsers } from "./test.setup";
 
 const story = {
   title: "The mill",
@@ -301,5 +301,18 @@ describe("source links", () => {
         source: { kind: "reference", detail: "x", url: "javascript:alert(1)" },
       }),
     ).rejects.toThrow("web address");
+  });
+});
+
+describe("Look for", () => {
+  test("is saved trimmed, shown with the story, and can be cleared", async () => {
+    const users = await setupUsers();
+    const id = await users.author.mutation(api.stories.submit, { ...baseStory, lookFor: "  Look for the dent in the rock.  " });
+    expect((await users.author.query(api.stories.get, { id }))?.lookFor).toBe("Look for the dent in the rock.");
+    await users.author.mutation(api.stories.update, { id, ...baseStory });
+    expect((await users.author.query(api.stories.get, { id }))?.lookFor).toBeUndefined();
+    await expect(
+      users.author.mutation(api.stories.submit, { ...baseStory, lookFor: "x".repeat(201) }),
+    ).rejects.toThrow("Look for");
   });
 });

@@ -138,3 +138,11 @@ export function NavigateIcon({ className = 'h-5 w-5' }: IconProps) {
     </svg>
   )
 }
+
+export function TrashIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5" />
+    </svg>
+  )
+}

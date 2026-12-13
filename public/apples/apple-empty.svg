@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Placeholder: an apple not yet fallen, drawn as an outline. Replace with hand-drawn artwork (same file name). -->
+  <path d="M32 20c-4-4-10-5-15-2-7 4-9 14-6 23 3 10 9 17 15 17 2 0 4-1 6-2 2 1 4 2 6 2 6 0 12-7 15-17 3-9 1-19-6-23-5-3-11-2-15 2z" fill="#fff" stroke="#8a6b52" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"/>
+  <path d="M32 20c0-5 1-9 4-12" fill="none" stroke="#8a6b52" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M35 13c4-4 10-4 13-2-3 4-9 5-13 2z" fill="none" stroke="#8a6b52" stroke-width="2" stroke-linejoin="round"/>
+</svg>

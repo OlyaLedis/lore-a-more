@@ -106,6 +106,9 @@ export default defineSchema({
     title: v.string(),
     // The language the story is written in (convex/translations.ts). Missing on older stories: English.
     originalLanguage: v.optional(v.union(v.literal("en"), v.literal("de"), v.literal("ru"))),
+    // One sentence about something to look for at the place ("Look for the dent in the rock…"),
+    // shown after the closing ritual. Written by the author, never generated.
+    lookFor: v.optional(v.string()),
     // The whole text. For stories with scenes it's derived from them, so feeds and search keep working.
     body: v.string(),
     scenes: v.optional(v.array(scene)),
@@ -148,6 +151,9 @@ export default defineSchema({
     authorId: v.id("users"),
     title: v.string(),
     originalLanguage: v.optional(v.union(v.literal("en"), v.literal("de"), v.literal("ru"))),
+    // One sentence about something to look for at the place ("Look for the dent in the rock…"),
+    // shown after the closing ritual. Written by the author, never generated.
+    lookFor: v.optional(v.string()),
     body: v.string(),
     scenes: v.optional(v.array(scene)),
     cover: v.optional(storyCover),
@@ -160,6 +166,16 @@ export default defineSchema({
     .index("by_storyId", ["storyId"])
     .index("by_status_and_submittedAt", ["status", "submittedAt"])
     .index("by_coverStorageId", ["cover.storageId"]),
+
+  // One row each time a family finishes the closing ritual (convex/rituals.ts). Anonymous by design:
+  // only the story, whether the third apple fell ("we talked"), and the day. No user, device, name,
+  // place, or IP; children use the app.
+  rituals: defineTable({
+    storyId: v.id("stories"),
+    thirdApple: v.boolean(),
+    // "2026-12-12" (UTC), never a time of day.
+    day: v.string(),
+  }).index("by_storyId", ["storyId"]),
 
   // Per-reader history. Only ever read for the signed-in user; one row per reader and story.
   savedStories: defineTable({
@@ -264,50 +280,17 @@ export default defineSchema({
     .index("by_slug", ["slug"])
     .index("by_nameKey", ["nameKey"]),
 
-  // A story in another language (convex/translations.ts), stored when it's made so readers always get
-  // the same text: one row per story and language, scene by scene with the original's scene ids, so
-  // scenes stay aligned. "auto" until an admin marks it "reviewed". Each scene keeps the original text it
-  // was translated from (`source`), so a change to the original marks that scene `stale` (and the version
-  // `needsUpdate`) instead of silently replacing it; `edited` scenes were changed by hand and are never
-  // re-translated without the admin confirming.
+  // A story's text in one language (convex/translations.ts), loaded from hand-checked files in the repo
+  // (stories/<code>/<language>.md): the title and every scene with text, by the story's scene ids.
+  // `isOriginal` marks the language the story was first told in (meta.json).
   storyTranslations: defineTable({
     storyId: v.id("stories"),
     language: v.union(v.literal("en"), v.literal("de"), v.literal("ru")),
-    status: v.union(v.literal("auto"), v.literal("reviewed")),
-    needsUpdate: v.boolean(),
+    isOriginal: v.boolean(),
     title: v.string(),
-    titleSource: v.string(),
-    titleEdited: v.boolean(),
-    scenes: v.array(
-      v.object({
-        sceneId: v.string(),
-        text: v.string(),
-        source: v.string(),
-        edited: v.boolean(),
-        stale: v.boolean(),
-      }),
-    ),
-    // Which model made the automatic text, and when.
-    model: v.optional(v.string()),
-    translatedAt: v.optional(v.number()),
-    reviewedAt: v.optional(v.number()),
-    // The last automatic translation that failed, for the admin screen.
-    lastError: v.optional(v.string()),
-  })
-    .index("by_storyId_and_language", ["storyId", "language"])
-    .index("by_language_and_status", ["language", "status"]),
-
-  // Names with a fixed spelling in each language (people, places, creatures, objects), given to every
-  // translation. Admins edit it at /admin/glossary.
-  glossary: defineTable({
-    kind: v.union(v.literal("person"), v.literal("place"), v.literal("creature"), v.literal("object")),
-    en: v.string(),
-    de: v.string(),
-    ru: v.string(),
-    note: v.optional(v.string()),
-    // `en` in lower case, so the same name isn't added twice.
-    key: v.string(),
-  }).index("by_key", ["key"]),
+    scenes: v.array(v.object({ sceneId: v.string(), text: v.string() })),
+    importedAt: v.number(),
+  }).index("by_storyId_and_language", ["storyId", "language"]),
 
   // Someone reading a story aloud in their own voice (convex/recordings.ts). Every recording waits for an
   // admin; only approved ones play anywhere. "public" ones are listed on the story page; "link" ones only

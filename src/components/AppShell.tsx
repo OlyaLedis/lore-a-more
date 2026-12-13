@@ -1,4 +1,5 @@
 import { useQuery } from 'convex/react'
+import { useBasketMigration } from '../useBasketMigration'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logoMark from '../assets/logo-mark.svg'
@@ -25,6 +26,8 @@ function useOpeningScreen() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   useRecordPages()
+  // Saved stories from before the basket move into "To tell" on this phone, once.
+  useBasketMigration()
   const opening = useOpeningScreen()
   // The Map tab gives the map as much of the screen as it can: little padding, and on phones the map
   // runs under the floating tab bar instead of stopping above it.

@@ -4,7 +4,6 @@ import { AppShell } from './components/AppShell'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
 import Account from './pages/Account'
 import { AdminIllustrator, AdminIllustrators } from './pages/AdminIllustrators'
-import { GlossaryPage, TranslationEditor, TranslationsOverview } from './pages/AdminTranslations'
 import IllustratorPage from './pages/IllustratorPage'
 import ListenPage from './pages/ListenPage'
 import MyRecordings from './pages/MyRecordings'
@@ -81,42 +80,6 @@ export default function App() {
                   <PostcardBuilder />
                 </Suspense>
               </Narrow>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/translations"
-          element={
-            <RequireAuth>
-              <RequireAdmin>
-                <Narrow>
-                  <TranslationsOverview />
-                </Narrow>
-              </RequireAdmin>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/translations/:id/:lang"
-          element={
-            <RequireAuth>
-              <RequireAdmin>
-                <div className="mx-auto max-w-5xl">
-                  <TranslationEditor />
-                </div>
-              </RequireAdmin>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/glossary"
-          element={
-            <RequireAuth>
-              <RequireAdmin>
-                <Narrow>
-                  <GlossaryPage />
-                </Narrow>
-              </RequireAdmin>
             </RequireAuth>
           }
         />

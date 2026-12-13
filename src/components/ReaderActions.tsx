@@ -4,32 +4,23 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { useHere } from '../here'
+import { BASKET_NAME, TO_TELL_NAME, addToTell, isToTell, isTold, removeToTell, type BasketStory } from '../basket'
+import { updateBasket, useBasket } from '../useBasket'
+import { Apple } from './Apple'
 import { BookmarkIcon, CheckIcon, PinIcon } from './Icons'
 
 const button =
   'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition disabled:opacity-50'
 
-// Save and Mark as visited, for signed-in readers of a published story.
-export function ReaderActions({ storyId, hasPlace }: { storyId: Id<'stories'>; hasPlace: boolean }) {
+// "To tell" (kept on this phone, no sign-in needed: src/basket.ts) and, for signed-in readers, Mark as visited.
+export function ReaderActions({ story, hasPlace }: { story: BasketStory; hasPlace: boolean }) {
   const { isAuthenticated } = useConvexAuth()
+  const storyId = story.id as Id<'stories'>
   const state = useQuery(api.library.storyState, isAuthenticated ? { storyId } : 'skip')
-  const setSaved = useMutation(api.library.setSaved)
   const setVisited = useMutation(api.library.setVisited)
-  const here = useHere()
+  const basket = useBasket()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
-
-  if (!isAuthenticated) {
-    return (
-      <p className="text-sm text-stone-500">
-        <Link to="/signin" state={{ from: location.pathname }} className="font-medium text-stone-900 underline">
-          Sign in
-        </Link>{' '}
-        to save stories and keep track of places you've been.
-      </p>
-    )
-  }
 
   async function run(action: () => Promise<unknown>) {
     setError(null)
@@ -40,24 +31,32 @@ export function ReaderActions({ storyId, hasPlace }: { storyId: Id<'stories'>; h
     }
   }
 
-  const saved = state?.saved ?? false
+  const told = isTold(basket, story.id)
+  const toTell = isToTell(basket, story.id)
   const visited = state?.visited ?? null
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={saved}
-          disabled={!state}
-          onClick={() =>
-            run(() => setSaved({ storyId, saved: !saved, here: here.position ?? undefined }))
-          }
-          className={`${button} ${saved ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-stone-300 bg-white hover:border-stone-500'}`}
-        >
-          <BookmarkIcon filled={saved} className="h-4 w-4" />
-          {saved ? 'Saved' : 'Save'}
-        </button>
-        {hasPlace && (
+        {told ? (
+          <Link
+            to="/library"
+            className={`${button} border-stone-300 bg-white hover:border-stone-500`}
+          >
+            <Apple full size={18} />
+            In {BASKET_NAME.toLowerCase()}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={toTell}
+            onClick={() => updateBasket((b) => (toTell ? removeToTell(b, story.id) : addToTell(b, story)))}
+            className={`${button} ${toTell ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-stone-300 bg-white hover:border-stone-500'}`}
+          >
+            <BookmarkIcon filled={toTell} className="h-4 w-4" />
+            {TO_TELL_NAME}
+          </button>
+        )}
+        {hasPlace && isAuthenticated && (
           <button
             type="button"
             aria-pressed={visited !== null}
@@ -70,6 +69,14 @@ export function ReaderActions({ storyId, hasPlace }: { storyId: Id<'stories'>; h
           </button>
         )}
       </div>
+      {!isAuthenticated && hasPlace && (
+        <p className="mt-2 text-sm text-stone-500">
+          <Link to="/signin" state={{ from: location.pathname }} className="font-medium text-stone-900 underline">
+            Sign in
+          </Link>{' '}
+          to keep track of places you've been.
+        </p>
+      )}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>
   )

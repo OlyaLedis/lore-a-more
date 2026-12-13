@@ -174,6 +174,26 @@ describe("recordings", () => {
     expect(await users.t.run((ctx) => ctx.db.get(draft))).toBeNull();
   });
 
+  test("delete one take: its file goes, the scene is to do again, and an empty draft goes entirely", async () => {
+    const users = await setupUsers();
+    const storyId = await threeScenes(users);
+    const id = await clip(users, users.reader, storyId, 1);
+    await clip(users, users.reader, storyId, 2);
+    const [one, two] = (await users.t.run((ctx) => ctx.db.get(id)))!.sceneClips!;
+
+    // Only the person's own draft.
+    await expect(users.stranger.mutation(api.recordings.removeClip, { storyId, sceneIndex: 1 })).rejects.toThrow("already gone");
+    await users.reader.mutation(api.recordings.removeClip, { storyId, sceneIndex: 1 });
+    expect(await users.t.run((ctx) => ctx.storage.getUrl(one.audioFileId))).toBeNull();
+    expect(await users.t.run((ctx) => ctx.storage.getUrl(two.audioFileId))).not.toBeNull();
+    expect(await users.reader.query(api.recordings.mine, {})).toMatchObject([{ status: "draft", scenesDone: 1, durationSec: 7.5 }]);
+    await expect(users.reader.mutation(api.recordings.removeClip, { storyId, sceneIndex: 1 })).rejects.toThrow("already gone");
+
+    await users.reader.mutation(api.recordings.removeClip, { storyId, sceneIndex: 2 });
+    expect(await users.t.run((ctx) => ctx.db.get(id))).toBeNull();
+    expect(await users.reader.query(api.recordings.mine, {})).toEqual([]);
+  });
+
   test("checks: signed in, published story, audio only, consent, child's voice, 10 new recordings a day", async () => {
     const users = await setupUsers();
     const storyId = await threeScenes(users);

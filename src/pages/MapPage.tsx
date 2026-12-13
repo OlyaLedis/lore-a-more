@@ -8,7 +8,9 @@ import { PageHeader } from '../components/PageHeader'
 import { MapLocate } from '../components/MapLocate'
 import { MapSearch, type ChosenPlace } from '../components/MapSearch'
 import { PlaceSheet } from '../components/PlaceSheet'
-import { BaseMap, StoryPin } from '../components/StoryMap'
+import { ApplePin, BaseMap, StoryPin } from '../components/StoryMap'
+import { Apple } from '../components/Apple'
+import { useBasket } from '../useBasket'
 import { StorySheet } from '../components/StorySheet'
 import { EUROPEAN_LEGENDS } from '../data/europeanLegends'
 import { worldCopies } from '../location'
@@ -64,6 +66,9 @@ export default function MapPage() {
   const [shownCategory, setShownCategory] = useState<MapCategory | 'all'>('all')
   const visible = stories?.filter((story) => shownCategory === 'all' || story.category === shownCategory)
   const focus = useFocusArea()
+  // "Places where we told stories": the basket on this phone, as apples beside the dots. Shown until turned off.
+  const told = useBasket().told.filter((s) => s.lat !== undefined && s.lng !== undefined)
+  const [showTold, setShowTold] = useState(true)
   const [map, setMap] = useState<LeafletMap | null>(null)
   const location = useLocation()
   // Coming back to this page (e.g. the story form's back arrow), the map opens where it was left.
@@ -107,7 +112,26 @@ export default function MapPage() {
           </Link>
         </p>
       )}
-      <CategoryTabs shown={shownCategory} onShow={setShownCategory} />
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <CategoryTabs shown={shownCategory} onShow={setShownCategory} />
+        </div>
+        {told.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={showTold}
+            aria-label="Places where we told stories"
+            onClick={() => setShowTold((on) => !on)}
+            className={`mb-2 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${
+              showTold ? 'border-stone-900 bg-white text-stone-900' : 'border-stone-300 text-stone-500 hover:text-stone-900'
+            }`}
+          >
+            <Apple full={showTold} size={16} />
+            <span className="hidden sm:inline">Places where we told stories</span>
+            <span className="sm:hidden">Told here</span>
+          </button>
+        )}
+      </div>
       {/* Tall enough to explore on a phone while leaving room for the heading and the tab bar.
           Keyed on the focus so switching between an area and all stories re-frames the map. With no
           area chosen it opens on START_VIEW straight away; the dots appear as the stories load. */}
@@ -154,6 +178,17 @@ export default function MapPage() {
             />
           )),
         )}
+        {showTold &&
+          told.flatMap((story) =>
+            worldCopies({ lat: story.lat!, lng: story.lng! }).map((center) => (
+              <ApplePin
+                key={`apple:${story.id}:${center.lng}`}
+                center={center}
+                title={`We told “${story.title}” here`}
+                onSelect={() => visible?.some((s) => s.id === story.id) && setSelectedId(story.id)}
+              />
+            )),
+          )}
       </BaseMap>
       {selected && <StorySheet key={selected.id} story={selected} map={map} onClose={close} />}
       {place && !selected && (

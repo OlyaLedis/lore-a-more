@@ -8,6 +8,7 @@ import { readingScenes } from '../../convex/readingScenes'
 import { useBackLink } from '../backLink'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { BackLink } from '../components/BackLink'
+import { TrashIcon } from '../components/Icons'
 import { LANGUAGES, languageName, voiceText as t, type Locale, type VoiceKey } from '../i18n/voice'
 import { clock } from '../listen'
 import { storyPath } from '../storyLinks'
@@ -118,6 +119,15 @@ export default function RecordPage() {
       {step === 'mark' && draft?.upload?.url && (
         <SceneMarker recordingId={draft._id} url={draft.upload.url} scenes={scenes} onDone={() => setStep('send')} />
       )}
+      {draft && step !== 'send' && (
+        <DeleteDraft
+          recordingId={draft._id}
+          onDeleted={() => {
+            setStep('scenes')
+            setCurrent(0)
+          }}
+        />
+      )}
       {step === 'send' && (
         <SendForm
           recordingId={draft?._id ?? null}
@@ -175,6 +185,7 @@ function SceneRecorder({
 }) {
   const generateUploadUrl = useMutation(api.recordings.generateUploadUrl)
   const saveClip = useMutation(api.recordings.saveClip)
+  const removeClip = useMutation(api.recordings.removeClip)
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const scene = scenes[current]
@@ -234,7 +245,16 @@ function SceneRecorder({
         )}
         {clip?.url && !saving && (
           <div className="mt-4 rounded-xl border border-stone-200 bg-white p-3">
-            <p className="mb-2 text-sm font-medium text-emerald-800">✓ {t('clipSaved')} · {clock(clip.trimEnd - clip.trimStart)}</p>
+            <div className="mb-1 flex flex-wrap items-center justify-between">
+              <p className="text-sm font-medium text-emerald-800">✓ {t('clipSaved')} · {clock(clip.trimEnd - clip.trimStart)}</p>
+              <ConfirmDelete
+                key={scene.sceneIndex}
+                label={t('deleteTake')}
+                question={t('confirmDeleteTake')}
+                onDelete={() => removeClip({ storyId, sceneIndex: scene.sceneIndex })}
+                askClassName="order-last mt-2 mb-2 basis-full"
+              />
+            </div>
             <AudioPlayer key={clip.url} parts={[{ url: clip.url, start: clip.trimStart, end: clip.trimEnd, sceneIndex: scene.sceneIndex }]} label={t('playBack')} />
           </div>
         )}
@@ -359,6 +379,83 @@ function Recorder({ hasTake, saving, onTake }: { hasTake: boolean; saving: boole
           {t(problem)}
         </p>
       )}
+    </div>
+  )
+}
+
+// A trash button that asks first, in place (no browser dialog, which the installed app handles badly).
+function ConfirmDelete({
+  label,
+  question,
+  onDelete,
+  askClassName = '',
+}: {
+  label: string
+  question: string
+  onDelete: () => Promise<unknown>
+  askClassName?: string
+}) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  async function remove() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await onDelete()
+    } catch (err) {
+      setProblem(errorText(err))
+      setBusy(false)
+    }
+  }
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-stone-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-stone-900"
+      >
+        <TrashIcon className="h-5 w-5" />
+        {label}
+      </button>
+    )
+  }
+  return (
+    <div role="alertdialog" aria-label={label} className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm ${askClassName}`}>
+      <p className="text-red-900">{question}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" autoFocus disabled={busy} onClick={() => void remove()} className="min-h-11 rounded-full bg-red-700 px-4 font-semibold text-white hover:bg-red-600 disabled:opacity-50">
+          {t('delete')}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setAsking(false)} className="min-h-11 rounded-full border border-stone-300 bg-white px-4 font-semibold hover:border-stone-500">
+          {t('keep')}
+        </button>
+      </div>
+      {problem && (
+        <p role="alert" className="mt-2 text-red-700">
+          {problem}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// "Delete recording": throws away the whole draft for this story (every take, or the uploaded file).
+function DeleteDraft({ recordingId, onDeleted }: { recordingId: Id<'recordings'>; onDeleted: () => void }) {
+  const remove = useMutation(api.recordings.remove)
+  return (
+    <div className="mt-8 flex justify-end border-t border-stone-200 pt-3">
+      <ConfirmDelete
+        askClassName="w-full"
+        label={t('deleteDraft')}
+        question={t('confirmDeleteDraft')}
+        onDelete={async () => {
+          await remove({ id: recordingId })
+          onDeleted()
+        }}
+      />
     </div>
   )
 }

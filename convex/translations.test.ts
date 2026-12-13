@@ -1,128 +1,72 @@
 import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
-import { systemPrompt, userMessage } from "./translate";
-import { publish, setupUsers, type TestUsers } from "./test.setup";
-import type { Id } from "./_generated/dataModel";
+import { baseStory, publish, setupUsers } from "./test.setup";
 
-const scenes = [
-  { id: "s1", text: "Once upon a time there was a giant.", illustrations: [] },
-  { id: "s2", text: "Eppo caught him in a net.", illustrations: [] },
-];
+const twoScenes = {
+  scenes: [
+    { id: "s1", text: "Once upon a time.", illustrations: [] },
+    { id: "s2", text: "The end.", illustrations: [] },
+  ],
+};
 
-async function story(users: TestUsers) {
-  return await publish(users, { title: "The Giant", scenes });
-}
+const ru = { language: "ru" as const, title: " Жили-были ", scenes: [{ sceneId: "s2", text: "Конец." }, { sceneId: "s1", text: "Жили-были.\n\n{{flag-shots}}" }] };
+const en = { language: "en" as const, title: "Once", scenes: [{ sceneId: "s1", text: "Once upon a time, again." }, { sceneId: "s2", text: "The end." }] };
 
-// What the model would store, without calling it.
-async function translated(users: TestUsers, storyId: Id<"stories">, ids = ["s1", "s2"], overwriteEdits = false) {
-  await users.t.mutation(internal.translations.saveTranslated, {
-    storyId,
-    language: "de",
-    title: { text: "Der Riese", source: "The Giant" },
-    scenes: ids.map((id) => ({ sceneId: id, text: `DE ${id}`, source: scenes.find((s) => s.id === id)!.text })),
-    overwriteEdits,
-    model: "test-model",
-  });
-}
-
-describe("translations", () => {
-  test("readers get the stored text, marked automatic until reviewed", async () => {
+describe("story languages from files", () => {
+  test("loads the versions in the story's scene order; readers get them; loading again replaces them", async () => {
     const users = await setupUsers();
-    const storyId = await story(users);
-    expect(await users.t.query(api.translations.available, { storyId })).toEqual([{ language: "en", status: "original" }]);
-    await translated(users, storyId);
-    expect(await users.t.query(api.translations.available, { storyId })).toEqual([
-      { language: "en", status: "original" },
-      { language: "de", status: "auto" },
+    const id = await publish(users, twoScenes);
+    const { code } = (await users.t.run((ctx) => ctx.db.get(id)))!;
+    expect(await users.t.query(api.translations.forReader, { storyId: id })).toEqual([]);
+
+    await users.t.mutation(internal.translations.importStory, { code: code!.toLowerCase(), original: "ru", versions: [ru, en] });
+    expect(await users.t.query(api.translations.forReader, { storyId: id })).toEqual([
+      { language: "en", isOriginal: false, title: "Once", scenes: en.scenes },
+      { language: "ru", isOriginal: true, title: "Жили-были", scenes: [{ sceneId: "s1", text: "Жили-были.\n\n{{flag-shots}}" }, { sceneId: "s2", text: "Конец." }] },
     ]);
-    expect(await users.t.query(api.translations.forReader, { storyId, language: "de" })).toMatchObject({
-      status: "auto",
-      title: "Der Riese",
-      scenes: [{ sceneId: "s1", text: "DE s1" }, { sceneId: "s2", text: "DE s2" }],
+
+    // en.md removed: its version goes.
+    await users.t.mutation(internal.translations.importStory, { code: code!, original: "ru", versions: [ru] });
+    expect((await users.t.query(api.translations.forReader, { storyId: id })).map((v) => v.language)).toEqual(["ru"]);
+  });
+
+  test("every version has every scene with text and nothing else", async () => {
+    const users = await setupUsers();
+    const id = await publish(users, twoScenes);
+    const { code } = (await users.t.run((ctx) => ctx.db.get(id)))!;
+    const load = (versions: (typeof ru | typeof en)[], original: "ru" | "de" | "en" = "ru") =>
+      users.t.mutation(internal.translations.importStory, { code: code!, original, versions });
+
+    await expect(load([{ ...ru, scenes: [ru.scenes[1]] }])).rejects.toThrow("scene s2 is missing");
+    await expect(load([{ ...ru, scenes: [...ru.scenes, { sceneId: "s9", text: "?" }] }])).rejects.toThrow("no scene s9");
+    await expect(load([{ ...ru, title: " " }])).rejects.toThrow("needs a title");
+    await expect(load([{ ...ru, scenes: [ru.scenes[0], { sceneId: "s1", text: " " }] }])).rejects.toThrow("is empty");
+    await expect(load([ru, ru])).rejects.toThrow("given twice");
+    // The original needs its file, unless it's the language the story is written in.
+    await expect(load([en], "de")).rejects.toThrow("the original (de) has no file");
+    await load([ru], "en");
+    await expect(users.t.mutation(internal.translations.importStory, { code: "SP-NOPE00", original: "ru", versions: [ru] })).rejects.toThrow("no story");
+    // Nothing half-loaded after an error.
+    expect((await users.t.query(api.translations.forReader, { storyId: id })).map((v) => v.language)).toEqual(["ru"]);
+  });
+
+  test("unpublished stories show none; deleting a story deletes its versions", async () => {
+    const users = await setupUsers();
+    const pending = await users.author.mutation(api.stories.submit, { ...baseStory, ...twoScenes });
+    const { code } = (await users.t.run((ctx) => ctx.db.get(pending)))!;
+    await users.t.mutation(internal.translations.importStory, { code: code!, original: "ru", versions: [ru] });
+    expect(await users.t.query(api.translations.forReader, { storyId: pending })).toEqual([]);
+
+    await users.author.mutation(api.stories.remove, { id: pending });
+    expect(await users.t.run((ctx) => ctx.db.query("storyTranslations").take(10))).toEqual([]);
+  });
+
+  test("insert markers stay out of the story's searchable text and the scenes read aloud", async () => {
+    const users = await setupUsers();
+    const id = await publish(users, {
+      scenes: [{ id: "s1", text: "Tap it.\n\n{{flag-shots}}\n\nThe end.", illustrations: [] }],
     });
-    expect(await users.t.query(api.translations.forReader, { storyId, language: "en" })).toBeNull();
-
-    await expect(users.reader.mutation(api.translations.markReviewed, { storyId, language: "de" })).rejects.toThrow("Only admins");
-    await users.admin.mutation(api.translations.markReviewed, { storyId, language: "de" });
-    expect((await users.t.query(api.translations.forReader, { storyId, language: "de" }))?.status).toBe("reviewed");
-  });
-
-  test("a change to the original marks scenes out of date instead of replacing them", async () => {
-    const users = await setupUsers();
-    const storyId = await story(users);
-    await translated(users, storyId);
-    await users.admin.mutation(api.translations.markReviewed, { storyId, language: "de" });
-
-    // The author edits the published story; the admin approves the edit.
-    await users.author.mutation(api.stories.update, {
-      id: storyId,
-      title: "The Giant",
-      scenes: [scenes[0], { ...scenes[1], text: "Eppo caught him in an iron net." }],
-      cover: { kind: "colors" },
-      category: "wonder_tale",
-      ageRange: "6+",
-      themes: [],
-      source: { kind: "retelling" },
-    });
-    const [revision] = (await users.admin.query(api.stories.pendingRevisions, { paginationOpts: { numItems: 5, cursor: null } })).page;
-    await users.admin.mutation(api.stories.reviewRevision, { id: revision._id, decision: "approved" });
-
-    const editor = await users.admin.query(api.translations.editor, { storyId, language: "de" });
-    expect(editor?.translation).toMatchObject({ status: "reviewed", needsUpdate: true });
-    expect(editor?.scenes.map((s) => [s.sceneId, s.text, s.stale])).toEqual([
-      ["s1", "DE s1", false],
-      ["s2", "DE s2", true],
-    ]);
-    expect(editor?.scenes[1].previousOriginal).toBe("Eppo caught him in a net.");
-    // Reviewed means the current original: not until the changed scene is updated.
-    await expect(users.admin.mutation(api.translations.markReviewed, { storyId, language: "de" })).rejects.toThrow("Update them first");
-    await users.admin.mutation(api.translations.editScene, { storyId, language: "de", sceneId: "s2", text: "Eppo fing ihn in einem eisernen Netz." });
-    await users.admin.mutation(api.translations.markReviewed, { storyId, language: "de" });
-  });
-
-  test("hand-edited scenes survive re-translation unless the admin confirms", async () => {
-    const users = await setupUsers();
-    const storyId = await story(users);
-    await translated(users, storyId);
-    await users.admin.mutation(api.translations.editScene, { storyId, language: "de", sceneId: "s1", text: "Es war einmal ein Riese." });
-    await translated(users, storyId);
-    const kept = await users.admin.query(api.translations.editor, { storyId, language: "de" });
-    expect(kept?.scenes[0]).toMatchObject({ text: "Es war einmal ein Riese.", edited: true });
-    await translated(users, storyId, ["s1"], true);
-    const replaced = await users.admin.query(api.translations.editor, { storyId, language: "de" });
-    expect(replaced?.scenes[0]).toMatchObject({ text: "DE s1", edited: false });
-  });
-
-  test("glossary: admins only, one entry per name, all three languages", async () => {
-    const users = await setupUsers();
-    const entry = { kind: "person" as const, en: "Eppo", de: "Eppo", ru: "Эппо" };
-    await expect(users.reader.mutation(api.translations.saveGlossaryEntry, entry)).rejects.toThrow("Only admins");
-    await users.admin.mutation(api.translations.saveGlossaryEntry, entry);
-    await expect(users.admin.mutation(api.translations.saveGlossaryEntry, { ...entry, en: " eppo " })).rejects.toThrow("already in the glossary");
-    await expect(users.admin.mutation(api.translations.saveGlossaryEntry, { ...entry, en: "Mannstein", ru: "" })).rejects.toThrow("all three");
-  });
-
-  test("the brief and the message the model gets", () => {
-    expect(systemPrompt("ru")).toContain("natural, warm, simple Russian");
-    const message = userMessage({
-      original: "en",
-      target: "ru",
-      title: "The Giant",
-      scenes: [{ id: "s1", text: "Eppo came." }],
-      wanted: ["s1"],
-      wantTitle: true,
-      glossary: [{ kind: "person", en: "Eppo", de: "Eppo", ru: "Эппо", note: null }],
-    });
-    expect(message).toContain("- Eppo (person) → Эппо");
-    expect(message).toContain('<scene id="s1">');
-    expect(message).toContain("Translate the title and these scenes: s1.");
-  });
-
-  test("deleting a story deletes its translations", async () => {
-    const users = await setupUsers();
-    const storyId = await story(users);
-    await translated(users, storyId);
-    await users.author.mutation(api.stories.remove, { id: storyId });
-    expect(await users.t.run((ctx) => ctx.db.query("storyTranslations").collect())).toEqual([]);
+    const story = (await users.t.run((ctx) => ctx.db.get(id)))!;
+    expect(story.body).toBe("Tap it.\n\nThe end.");
   });
 });

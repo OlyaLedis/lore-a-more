@@ -2,6 +2,7 @@ import { ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { scene } from "./schema";
+import { stripInserts } from "./inserts";
 
 export type Scene = Infer<typeof scene>;
 
@@ -24,8 +25,9 @@ export function scenesOf(story: Pick<Doc<"stories">, "body" | "scenes">): Scene[
 
 // The story's full text, derived from its scenes so feeds, search, and review keep using `body`.
 export function bodyOf(scenes: Scene[]) {
+  // Without insert markers ({{flag-shots}}), so search, excerpts and feeds read only the words.
   return scenes
-    .map((s) => s.text.trim())
+    .map((s) => stripInserts(s.text))
     .filter(Boolean)
     .join("\n\n");
 }

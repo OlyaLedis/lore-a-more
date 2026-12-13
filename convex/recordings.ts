@@ -187,6 +187,27 @@ export const saveSceneMarks = mutation({
   },
 });
 
+// "Delete this take": takes one scene's clip out of the person's draft and deletes its file. The scene is
+// then not recorded yet; a draft left with nothing in it goes entirely.
+export const removeClip = mutation({
+  args: { storyId: v.id("stories"), sceneIndex: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { storyId, sceneIndex }) => {
+    const user = await requireUser(ctx);
+    const draft = await draftOf(ctx, user._id, storyId);
+    const clip = draft?.sceneClips?.find((c) => c.sceneIndex === sceneIndex);
+    if (!draft || !clip) throw new ConvexError("That take is already gone.");
+    await ctx.storage.delete(clip.audioFileId);
+    const clips = (draft.sceneClips ?? []).filter((c) => c.sceneIndex !== sceneIndex);
+    if (clips.length === 0 && !draft.audioFileId) {
+      await ctx.db.delete(draft._id);
+      return null;
+    }
+    await ctx.db.patch(draft._id, { sceneClips: clips, durationSec: clips.reduce((sum, c) => sum + clipLength(c), 0) });
+    return null;
+  },
+});
+
 // What's missing before a draft can be sent: the reading scenes without a clip (or, for an upload,
 // whether its scenes are marked).
 function missingScenes(r: Doc<"recordings">, story: Doc<"stories">) {

@@ -123,6 +123,8 @@ for (const name of readdirSync(folder).filter((f) => /^\d{3}-/.test(f) && (!only
       category,
       ageRange,
       themes: field(md, 'Topics').split(',').map((t) => t.trim()).filter(Boolean),
+      // An optional "Look for: …" line: something to find at the place, shown after the closing ritual.
+      lookFor: field(md, 'Look for') || undefined,
       source: { kind: 'reference', detail: detail.length > 300 ? `${detail.slice(0, 299)}…` : detail, url: field(md, 'Source link') },
     },
   })

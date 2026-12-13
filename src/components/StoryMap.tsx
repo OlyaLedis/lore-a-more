@@ -4,6 +4,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 import { zoomFor, type Precision } from '../location'
 import { BASE_MAP, storyPlaceStyle, VECTOR_STYLE_URL } from '../mapStyle'
 import { NEUTRAL_DOT } from '../mapStories'
+import { APPLE_FULL } from './Apple'
 
 export type LatLng = { lat: number; lng: number }
 
@@ -62,6 +63,28 @@ export function StoryPin({
     >
       {children}
     </Marker>
+  )
+}
+
+// "Places where we told stories": a small apple beside a story's dot, for stories in the basket on this
+// phone. It sits just above and to the right of the dot, so the dot stays visible and tappable.
+let appleIcon: DivIcon | null = null
+export function ApplePin({ center, title, onSelect }: { center: LatLng; title: string; onSelect?: () => void }) {
+  appleIcon ??= divIcon({
+    html: `<img src="${APPLE_FULL}" alt="" width="20" height="20" draggable="false" />`,
+    className: 'sp-apple',
+    iconSize: [20, 20],
+    iconAnchor: [-1, 22],
+  })
+  return (
+    <Marker
+      position={center}
+      icon={appleIcon}
+      title={title}
+      alt={title}
+      zIndexOffset={-100}
+      eventHandlers={{ click: () => onSelect?.() }}
+    />
   )
 }
 
