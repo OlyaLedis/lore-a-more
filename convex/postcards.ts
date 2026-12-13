@@ -1,7 +1,8 @@
 // Postcards from approved recordings (voice-postcards-spec.md, Phase 2). The builder (S7) reads what it
 // needs with `builder`; "Download PDF" (S8) saves the postcard with `save`, then uploads the front, back
-// and PDF it drew in the browser and attaches them with `attachFiles`. Only the recording's own approved
-// recordings can become postcards, and only with one of that story's own pictures on the front.
+// and PDF it drew in the browser and attaches them with `attachFiles`. Anyone signed in can make a postcard
+// from a public approved recording (a family member's reading, say); a link-only one only by the person who
+// recorded it. The front is always one of the story's own pictures; the postcard belongs to its maker.
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -14,11 +15,13 @@ const MAX_PLACE = 100;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
 
-// The signed-in person's own approved, not deleted recording, or an error that looks the same otherwise.
-async function ownApprovedRecording(ctx: QueryCtx, recordingId: Id<"recordings">) {
+// An approved, not deleted recording the signed-in person may put on a postcard: their own, or anyone's
+// public one. Otherwise an error that looks the same whatever the reason.
+async function usableRecording(ctx: QueryCtx, recordingId: Id<"recordings">) {
   const user = await requireUser(ctx);
   const recording = await ctx.db.get(recordingId);
-  if (!recording || recording.userId !== user._id || recording.deletedAt) throw new ConvexError("Recording not found.");
+  const allowed = recording && (recording.userId === user._id || recording.visibility === "public");
+  if (!recording || !allowed || recording.deletedAt) throw new ConvexError("Recording not found.");
   if (recording.status !== "approved") throw new ConvexError("Only published recordings can go on a postcard.");
   const story = await ctx.db.get(recording.storyId);
   if (!story || story.status !== "approved") throw new ConvexError("This story is no longer available.");
@@ -38,7 +41,7 @@ function frontChoices(story: Doc<"stories">) {
 }
 
 // S7: everything the builder needs.
-// null when it can't become a postcard (not yours, not approved, deleted, or a bad link), so the page can
+// null when it can't become a postcard (someone else's link-only one, not approved, deleted, or a bad link), so the page can
 // say so instead of failing.
 export const builder = query({
   args: { recordingId: v.string() },
@@ -47,7 +50,7 @@ export const builder = query({
     if (!recordingId) return null;
     let owned;
     try {
-      owned = await ownApprovedRecording(ctx, recordingId);
+      owned = await usableRecording(ctx, recordingId);
     } catch {
       return null;
     }
@@ -81,7 +84,7 @@ export const save = mutation({
   },
   returns: v.id("postcards"),
   handler: async (ctx, args) => {
-    const { user, recording, story } = await ownApprovedRecording(ctx, args.recordingId);
+    const { user, recording, story } = await usableRecording(ctx, args.recordingId);
     if (!frontChoices(story).some((p) => p.storageId === args.illustrationId)) {
       throw new ConvexError("Please choose one of the story's pictures for the front.");
     }

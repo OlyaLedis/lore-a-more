@@ -57,11 +57,16 @@ export default function StoryVoices() {
               </div>
               <div className="mt-3">
                 <AudioPlayer parts={v.parts} label={t('playRecordingBy', { name: v.narratorName })} />
-                {v.parts.some((p) => p.sceneIndex !== null) && (
-                  <Link to={`/listen/${v.shareSlug}`} className="mt-2 inline-block text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
-                    {t('listenAlong')}
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {v.parts.some((p) => p.sceneIndex !== null) && (
+                    <Link to={`/listen/${v.shareSlug}`} className="inline-block py-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+                      {t('listenAlong')}
+                    </Link>
+                  )}
+                  <Link to={`/recordings/${v._id}/postcard`} className="inline-block py-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+                    {t('makePostcard')}
                   </Link>
-                )}
+                </div>
               </div>
             </li>
           ))}

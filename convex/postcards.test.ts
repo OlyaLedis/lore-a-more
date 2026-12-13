@@ -53,4 +53,22 @@ describe("postcards", () => {
     expect(saved?.message).toBe("Changed");
     expect(saved?.pdfFileId).toBeUndefined();
   });
+
+  test("anyone signed in can make a postcard from a public recording; a link-only one stays the recorder's", async () => {
+    const { users, picture, recordingId } = await setup();
+    await users.admin.mutation(api.recordings.review, { id: recordingId, decision: "approved" });
+    // Link-only (as recorded in setup): only the reader.
+    expect(await users.stranger.query(api.postcards.builder, { recordingId })).toBeNull();
+    await expect(users.stranger.mutation(api.postcards.save, { recordingId, illustrationId: picture, ...card })).rejects.toThrow("Recording not found");
+
+    await users.t.run((ctx) => ctx.db.patch(recordingId, { visibility: "public" }));
+    expect((await users.stranger.query(api.postcards.builder, { recordingId }))?.recording.narratorName).toBe("Olga");
+    const id = await users.stranger.mutation(api.postcards.save, { recordingId, illustrationId: picture, ...card });
+    // The postcard is the stranger's: the reader can't change it.
+    const saved = await users.t.run((ctx) => ctx.db.get(id));
+    expect(saved?.userId).not.toBe((await users.t.run((ctx) => ctx.db.get(recordingId)))?.userId);
+    await expect(users.reader.mutation(api.postcards.save, { postcardId: id, recordingId, illustrationId: picture, ...card })).rejects.toThrow("Postcard not found");
+    // Guests can't.
+    expect(await users.t.query(api.postcards.builder, { recordingId })).toBeNull();
+  });
 });

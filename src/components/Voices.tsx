@@ -63,11 +63,17 @@ export function ListenBlock({ story }: { story: Story }) {
       {open && (
         <div className="mt-3">
           <AudioPlayer key={voice._id} parts={voice.parts} label={t('playRecordingBy', { name: voice.narratorName })} />
-          {voice.parts.some((p) => p.sceneIndex !== null) && (
-            <Link to={`/listen/${voice.shareSlug}`} className="mt-2 inline-block text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
-              {t('listenAlong')}
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            {voice.parts.some((p) => p.sceneIndex !== null) && (
+              <Link to={`/listen/${voice.shareSlug}`} className="inline-block py-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+                {t('listenAlong')}
+              </Link>
+            )}
+            {/* Public recordings: anyone signed in can put them on a postcard (signing in comes first). */}
+            <Link to={`/recordings/${voice._id}/postcard`} className="inline-block py-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
+              {t('makePostcard')}
             </Link>
-          )}
+          </div>
         </div>
       )}
     </section>
