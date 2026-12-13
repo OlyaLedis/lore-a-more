@@ -59,6 +59,14 @@ export function ListenBlock({ story }: { story: Story }) {
             {more === 1 ? t('moreVoice') : t('moreVoices', { count: more })}
           </Link>
         )}
+        {/* Public recordings: anyone signed in can put them on a postcard (signing in comes first). Shown
+            straight away, not only once the player is open. */}
+        <Link
+          to={`/recordings/${voice._id}/postcard`}
+          className="ml-auto inline-flex min-h-9 items-center rounded-full border border-stone-300 px-3 text-sm font-medium text-stone-700 hover:border-stone-500"
+        >
+          {t('makePostcard')}
+        </Link>
       </div>
       {open && (
         <div className="mt-3">
@@ -69,10 +77,6 @@ export function ListenBlock({ story }: { story: Story }) {
                 {t('listenAlong')}
               </Link>
             )}
-            {/* Public recordings: anyone signed in can put them on a postcard (signing in comes first). */}
-            <Link to={`/recordings/${voice._id}/postcard`} className="inline-block py-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900">
-              {t('makePostcard')}
-            </Link>
           </div>
         </div>
       )}
