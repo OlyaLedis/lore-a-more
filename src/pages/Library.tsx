@@ -12,7 +12,9 @@ import {
   removeToTell,
   type BasketStory,
 } from '../basket'
+import { useBackLink } from '../backLink'
 import { Apple } from '../components/Apple'
+import { BackLink } from '../components/BackLink'
 import { PinIcon } from '../components/Icons'
 import { PageHeader } from '../components/PageHeader'
 import { StoryCard, StoryCover, type CardStory } from '../components/StoryCard'
@@ -24,6 +26,9 @@ import { updateBasket, useBasket } from '../useBasket'
 export default function Library() {
   const { isAuthenticated, isLoading } = useConvexAuth()
   const basket = useBasket()
+  // A tab, but often opened from a story ("In our basket"): like Search, a back link when there's a page
+  // before it in this tab.
+  const back = useBackLink(null)
   const recentlyPlayed = useQuery(api.library.recentlyPlayed, isAuthenticated ? {} : 'skip')
   const placesVisited = useQuery(api.library.placesVisited, isAuthenticated ? {} : 'skip')
   // Current tiles for the stories on this phone; without a connection the cards use the type's colour.
@@ -44,6 +49,7 @@ export default function Library() {
 
   return (
     <div>
+      <BackLink back={back} className="mb-2" />
       <PageHeader
         title="Library"
         hideTitle

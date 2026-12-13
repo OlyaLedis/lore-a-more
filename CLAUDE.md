@@ -305,7 +305,7 @@ With none (a shared link opened directly; the installed app has no browser Back 
 (`fallback`): story → Home ("← Stories in X" with a place chosen), profile → Illustrators, Illustrators and New → Home,
 My stories and Review → Account, admin Illustrators → Review, one admin profile → admin Illustrators, the edit form → the
 story. Reading mode's Close goes back when the story page is the page before, so the story's back link never leads
-into reading mode. Sign In returns to `state.from` and has no back link. Search is a tab but, being often opened from a page (a topic, a place line), shows a back link when there's a page before it in the tab, and keeps its words in the address (`?q=`, replaced while typing) so returning from a story shows the same results; "Clear search" resets words and filters.
+into reading mode. Sign In returns to `state.from` and has no back link. Search (and Library, often opened from a story's "In our basket") is a tab but, being often opened from a page (a topic, a place line), shows a back link when there's a page before it in the tab, and keeps its words in the address (`?q=`, replaced while typing) so returning from a story shows the same results; "Clear search" resets words and filters.
 
 **Navigation.** `src/components/AppShell.tsx` holds the top bar (Add a Story, plus the initials avatar
 that links to `/account`) and the phone bottom bar (Home / Map / Library, plus a separate Search
