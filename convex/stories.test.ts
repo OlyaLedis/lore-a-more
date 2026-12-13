@@ -49,13 +49,19 @@ async function revisionCount(t: Awaited<ReturnType<typeof setup>>["t"], storyId:
 }
 
 describe("ownership", () => {
-  test("only the author can edit a story", async () => {
+  test("only the author or an admin can edit a story; an admin's edit goes live at once and keeps the author", async () => {
     const { t, id, stranger, admin } = await publishedStory();
     await expect(stranger.mutation(api.stories.update, { id, ...edited })).rejects.toThrow("Story not found.");
-    await expect(admin.mutation(api.stories.update, { id, ...edited })).rejects.toThrow("Story not found.");
     await expect(t.mutation(api.stories.update, { id, ...edited })).rejects.toThrow("sign in");
     expect(await revisionCount(t, id)).toBe(0);
     expect((await t.query(api.stories.get, { id }))?.title).toBe(story.title);
+
+    const before = (await t.run((ctx) => ctx.db.get(id)))!;
+    expect(await admin.mutation(api.stories.update, { id, ...edited })).toBe("published");
+    expect(await revisionCount(t, id)).toBe(0);
+    const after = (await t.run((ctx) => ctx.db.get(id)))!;
+    expect(after).toMatchObject({ title: edited.title, status: "approved", authorId: before.authorId, code: before.code });
+    expect(after.editedAt).toBeTypeOf("number");
   });
 
   test("only the author can delete a story", async () => {
@@ -66,11 +72,11 @@ describe("ownership", () => {
     expect(await t.query(api.stories.get, { id })).not.toBeNull();
   });
 
-  test("only the author can load a story for editing, including pending edits", async () => {
+  test("only the author (with their pending edits) or an admin (the published version) can load a story for editing", async () => {
     const { t, id, author, stranger, admin } = await publishedStory();
-    await author.mutation(api.stories.update, { id, ...edited });
+    expect(await author.mutation(api.stories.update, { id, ...edited })).toBe("review");
     expect(await stranger.query(api.stories.editable, { id })).toBeNull();
-    expect(await admin.query(api.stories.editable, { id })).toBeNull();
+    expect(await admin.query(api.stories.editable, { id })).toMatchObject({ title: story.title, asAdmin: true, importId: null, translated: false });
     expect(await t.query(api.stories.editable, { id })).toBeNull();
     expect(await author.query(api.stories.editable, { id: "not-an-id" })).toBeNull();
     expect(await author.query(api.stories.editable, { id })).toMatchObject({

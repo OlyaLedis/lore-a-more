@@ -265,14 +265,26 @@ export const editable = query({
   handler: async (ctx, { id }) => {
     const userId = await getAuthUserId(ctx);
     const story = await storyFromLink(ctx, id);
-    if (!userId || !story || story.authorId !== userId) return null;
+    if (!userId || !story) return null;
+    // The author, or an admin (who may edit any story; their changes go live at once, see `update`).
+    const isAuthor = story.authorId === userId;
+    if (!isAuthor && !(await ctx.db.get(userId))?.isAdmin) return null;
 
     const revision = await revisionFor(ctx, story._id);
-    const latest = revision ?? story;
+    // An admin edits what readers see; the author, their own latest (possibly waiting) version.
+    const latest = isAuthor ? (revision ?? story) : story;
+    const translated = (await ctx.db.query("storyTranslations").withIndex("by_storyId_and_language", (q) => q.eq("storyId", story._id)).take(3))
+      .some((t) => !t.isOriginal);
     return {
       _id: story._id,
       code: story.code,
       status: story.status,
+      // Editing someone else's story as an admin.
+      asAdmin: !isAuthor,
+      // A curated legend: its text comes from files (the legends list, a story folder), which a later import may load again.
+      importId: story.importId ?? null,
+      // Has German or Russian versions, which an edit of the English text doesn't update.
+      translated,
       revisionStatus: revision?.status ?? null,
       title: latest.title,
       scenes: await withImageUrls(ctx, scenesOf(latest)),
@@ -329,7 +341,11 @@ export const submit = mutation({
 // changed directly and goes back to the review queue.
 export const update = mutation({
   args: { id: v.id("stories"), ...storyInput },
+  returns: v.union(v.literal("review"), v.literal("published")),
   handler: async (ctx, { id, ...input }) => {
+    const user = await requireUser(ctx);
+    const found = await ctx.db.get(id);
+    if (found && found.authorId !== user._id && user.isAdmin) return await adminEdit(ctx, found, user._id, input);
     const story = await requireOwnStory(ctx, id);
     const existing = await revisionFor(ctx, id);
     const content = await cleanStoryInput(ctx, input, {
@@ -342,7 +358,7 @@ export const update = mutation({
     if (story.status !== "approved") {
       await ctx.db.patch(id, { ...content, status: "pending", approvedAt: undefined });
       await deleteUnusedFiles(ctx, filesOf(story), newFiles);
-      return;
+      return "review";
     }
 
     const { searchText: _, ...revisionContent } = content;
@@ -354,8 +370,24 @@ export const update = mutation({
     } else {
       await ctx.db.insert("storyRevisions", { storyId: id, authorId: story.authorId, ...revision });
     }
+    return "review";
   },
 });
+
+// An admin's edit of someone else's story (the curated legends, a reader's story): it changes what readers
+// see straight away, with no review, and keeps the story's author, status, and code. A change the author
+// has waiting stays waiting. Pictures the admin uploads count as theirs (covers.claimUpload).
+async function adminEdit(ctx: MutationCtx, story: Doc<"stories">, adminId: Id<"users">, input: Infer<typeof storyInputObject>) {
+  const waiting = await revisionFor(ctx, story._id);
+  const content = await cleanStoryInput(ctx, input, {
+    userId: adminId,
+    storyFiles: new Set([...filesOf(story), ...filesOf(waiting)]),
+    placeholderFile: story.cover?.kind === "image" && story.cover.placeholder ? story.cover.storageId : undefined,
+  });
+  await ctx.db.patch(story._id, { ...content, ...(story.status === "approved" ? { editedAt: Date.now() } : {}) });
+  await deleteUnusedFiles(ctx, filesOf(story), filesOf(content), filesOf(waiting));
+  return "published" as const;
+}
 
 // Authors upload illustrations here, then pass the storage id with the story's scenes.
 export const generateUploadUrl = mutation({

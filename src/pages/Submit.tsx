@@ -123,12 +123,24 @@ export function EditStory() {
       key={story._id}
       heading="Edit Story"
       intro={
-        published
-          ? 'Your changes go to a moderator first. Readers keep seeing the published version until they are approved.'
-          : 'Your changes go to a moderator before the story appears on Loramore.'
+        story.asAdmin
+          ? // An admin editing someone else's story (convex/stories.ts, adminEdit).
+            [
+              'You’re editing as an admin: your changes go live as soon as you save, with no review. The story keeps its author.',
+              story.importId &&
+                'This is a curated legend loaded from files. If it is loaded from its files again, changes made here are replaced; change the files too.',
+              story.translated && 'The German and Russian versions are not updated by an edit here; translate the changed scenes again.',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : published
+            ? 'Your changes go to a moderator first. Readers keep seeing the published version until they are approved.'
+            : 'Your changes go to a moderator before the story appears on Loramore.'
       }
       notice={
-        story.revisionStatus === 'pending'
+        story.asAdmin
+          ? undefined
+          : story.revisionStatus === 'pending'
           ? 'You already have changes waiting for review. Submitting again replaces them.'
           : story.revisionStatus === 'rejected'
             ? 'Your last changes were not approved. You can revise them and submit again.'
@@ -140,7 +152,7 @@ export function EditStory() {
                 ? 'The list of themes has changed. Please choose your story’s themes again below.'
                 : undefined
       }
-      submitLabel="Submit changes for review"
+      submitLabel={story.asAdmin ? 'Save changes' : 'Submit changes for review'}
       initial={{
         title: story.title,
         author: story.author ?? '',
@@ -159,8 +171,9 @@ export function EditStory() {
       back={back}
       onCancel={() => back?.go()}
       onSave={async (values) => {
-        await update({ id: story._id, ...values })
-        navigate('/mine', { state: { submitted: true, edited: true } })
+        const result = await update({ id: story._id, ...values })
+        if (result === 'published') navigate(storyPath(story), { replace: true })
+        else navigate('/mine', { state: { submitted: true, edited: true } })
       }}
     />
   )

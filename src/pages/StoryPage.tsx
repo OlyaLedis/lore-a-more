@@ -9,10 +9,10 @@ import { basketStoryOf } from '../basket'
 import { AskForStory } from '../components/IllustrationRequest'
 import { ListenBlock, MyPendingRecordings, RecordInvite } from '../components/Voices'
 import { IllustratorCredit } from '../components/IllustratorCredit'
-import { IllustratorPicker } from '../components/IllustratorPicker'
+import { AdminPanel } from '../components/AdminPanel'
 import { Illustration } from '../components/Illustration'
 import { Lightbox, type Picture } from '../components/Lightbox'
-import { ReaderActions, SeasonalToggle } from '../components/ReaderActions'
+import { ReaderActions } from '../components/ReaderActions'
 import { StoryTags } from '../components/StoryCard'
 import { TypePhrase } from '../components/StoryType'
 import { BackLink } from '../components/BackLink'
@@ -72,7 +72,7 @@ export default function StoryPage() {
     <article>
       {/* Back where the reader came from, by name ("← Map", "← Kwame Asante-Lind"). */}
       <BackLink back={back} />
-      {mine && (
+      {mine && !mine.asAdmin && (
         <div className="mt-4 space-y-3 rounded-lg border border-stone-200 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
@@ -97,7 +97,7 @@ export default function StoryPage() {
           )}
         </div>
       )}
-      {!mine && story.status !== 'approved' && (
+      {(!mine || mine.asAdmin) && story.status !== 'approved' && (
         <div className="mt-4">
           <StatusBadge status={story.status} />
         </div>
@@ -141,7 +141,7 @@ export default function StoryPage() {
       {/* The story's language, right under its age and topics, before anything to read or play. */}
       <LanguageSwitch state={language} className="mt-3" />
       <TranslationNote state={language} className="mt-1" />
-      {me?.isAdmin && <IllustratorPicker storyId={story._id} />}
+      {me?.isAdmin && <AdminPanel story={story} />}
       <Link
         to={readPath(story)}
         className="mt-6 inline-flex items-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-lg font-semibold text-white hover:bg-stone-700"
@@ -155,7 +155,6 @@ export default function StoryPage() {
       {story.status === 'approved' && (
         <div className="mt-5 flex flex-wrap items-start gap-2">
           <ReaderActions story={basketStoryOf(story)} hasPlace={story.location !== undefined} />
-          <SeasonalToggle storyId={story._id} />
         </div>
       )}
       {joinPictureOnlyScenes(language.scenes).map((scene, i, scenes) => {

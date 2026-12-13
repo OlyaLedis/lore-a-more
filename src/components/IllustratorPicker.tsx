@@ -28,16 +28,12 @@ export function IllustratorPicker({ storyId }: { storyId: Id<'stories'> }) {
   }
 
   return (
-    <section aria-labelledby="illustrators-heading" className="mt-4 rounded-lg border border-stone-200 bg-white p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="illustrators-heading" className="text-sm font-semibold text-stone-700">
-          Illustrators <span className="font-normal text-stone-500">(admin)</span>
-        </h2>
-        <Link to="/admin/illustrators" className="text-sm text-stone-500 underline-offset-4 hover:underline">
-          Manage illustrators
-        </Link>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+    // Inside the story page's Admin panel (AdminPanel), which links to managing illustrators.
+    <section aria-labelledby="illustrators-heading">
+      <h3 id="illustrators-heading" className="text-sm font-semibold text-amber-950">
+        Illustrators
+      </h3>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         {credits.map((c) => (
           <span key={c._id} className="inline-flex items-center gap-1 rounded-full border border-stone-300 py-1 pl-3 pr-1 text-sm">
             {c.name}

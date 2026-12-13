@@ -40,8 +40,11 @@ reach `get` (for others), `list`, `mapped`, Search, Stories Near You, a library,
 ordered by publish time, not submission time. The review queue (`stories.pending`) uses the same index
 with `status = "pending"`. Ties fall back to `_creationTime`, giving oldest-first.
 
-**Editing and deleting.** Only the author can `update` or `remove` a story (`requireOwnStory`; anyone
-else gets "Story not found."). An edit to a story that was never published overwrites it and puts it
+**Editing and deleting.** Only the author can `remove` a story, and the author or an admin can `update` it
+(`requireOwnStory`; anyone else gets "Story not found."). An admin's edit of someone else's story (`adminEdit`, "Edit story" in
+the story page's amber Admin panel, `AdminPanel`: folded by default, also holding the illustrator picker, Seasonal Stories,
+and Manage illustrators) goes live at once with no review and keeps the author, status, and code; `editable` gives an admin
+the published version with `asAdmin`, `importId`, and `translated`, and the form says files and translations aren't updated. An edit to a story that was never published overwrites it and puts it
 back to `pending`. An edit to an `approved` story goes into `storyRevisions` (at most one per story;
 editing again replaces it), so readers keep seeing the published fields. `reviewRevision` either copies
 the revision onto the story (sets `editedAt`, deletes the revision) or marks it `rejected`. `remove`
