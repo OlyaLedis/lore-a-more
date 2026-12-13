@@ -90,3 +90,25 @@ export function RecordInvite({ story }: { story: Story }) {
     </section>
   )
 }
+
+// Near the top of the story page, for the signed-in person only: their own recordings of this story that
+// wait for review, so they know what they sent was saved. Nobody else sees them.
+export function MyPendingRecordings({ story }: { story: Story }) {
+  const mine = useQuery(api.recordings.myPendingForStory, { storyId: story._id })
+  if (!mine?.length) return null
+  return (
+    <div className="mt-4 space-y-2">
+      {mine.map((r) => (
+        <Link
+          key={r._id}
+          to="/recordings"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-amber-50 px-4 py-3 text-stone-800 hover:bg-amber-100"
+        >
+          <span className="font-medium">{t('yourPending', { name: r.narratorName })}</span>
+          <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-sm font-semibold text-amber-900">{t('statusPending')}</span>
+          <span className="w-full text-sm text-stone-600">{t('onlyYouSee')}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}

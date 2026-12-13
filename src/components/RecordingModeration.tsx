@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { ConvexError } from 'convex/values'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import { formatDate } from '../format'
 import { durationText, languageName, voiceText as t, type VoiceKey } from '../i18n/voice'
@@ -24,9 +24,16 @@ const REASONS: VoiceKey[] = ['reasonNoise', 'reasonWrongStory', 'reasonContent']
 export function RecordingModeration() {
   const [status, setStatus] = useState<Status>('pending')
   const items = useQuery(api.recordings.queue, { status })
+  // Opened from the "to review" badge: go straight to this section.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#recordings') document.getElementById('recordings')?.scrollIntoView()
+  }, [hash])
   return (
     <>
-      <h2 className="mt-10 text-lg font-semibold">{t('moderation')}</h2>
+      <h2 id="recordings" className="mt-10 scroll-mt-24 text-lg font-semibold">
+        {t('moderation')}
+      </h2>
       <p className="mt-1 text-sm text-stone-500">{t('moderationHint')}</p>
       <div role="tablist" className="mt-3 flex gap-4 border-b border-stone-200">
         {TABS.map((tab) => (

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { readingScenes } from '../../convex/readingScenes'
@@ -64,7 +64,7 @@ function errorText(err: unknown) {
   return err instanceof ConvexError ? String(err.data) : 'Something went wrong. Please try again.'
 }
 
-type Step = 'scenes' | 'upload' | 'mark' | 'send'
+type Step = 'scenes' | 'upload' | 'mark' | 'send' | 'sent'
 
 export default function RecordPage() {
   const { id = '' } = useParams()
@@ -91,7 +91,7 @@ export default function RecordPage() {
       <h1 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-stone-700 sm:text-3xl">{t('recordTitle')}</h1>
       <p className="mt-1 font-serif text-lg italic text-stone-600">{story.title}</p>
 
-      {step !== 'send' && (
+      {step !== 'send' && step !== 'sent' && (
         <div role="tablist" className="mt-5 flex">
           <button type="button" role="tab" aria-selected={step === 'scenes'} onClick={() => setStep('scenes')} className={tabClass(step === 'scenes')}>
             {t('tabScenes')}
@@ -119,7 +119,7 @@ export default function RecordPage() {
       {step === 'mark' && draft?.upload?.url && (
         <SceneMarker recordingId={draft._id} url={draft.upload.url} scenes={scenes} onDone={() => setStep('send')} />
       )}
-      {draft && step !== 'send' && (
+      {draft && step !== 'send' && step !== 'sent' && (
         <DeleteDraft
           recordingId={draft._id}
           onDeleted={() => {
@@ -134,8 +134,10 @@ export default function RecordPage() {
           missing={missing}
           usingUpload={usingUpload}
           onBack={() => setStep(usingUpload ? 'upload' : 'scenes')}
+          onSent={() => setStep('sent')}
         />
       )}
+      {step === 'sent' && <SentScreen storyLink={storyPath(story)} />}
     </div>
   )
 }
@@ -641,10 +643,44 @@ function SceneMarker({ recordingId, url, scenes, onDone }: { recordingId: Id<'re
   )
 }
 
-function SendForm({ recordingId, missing, usingUpload, onBack }: { recordingId: Id<'recordings'> | null; missing: number; usingUpload: boolean; onBack: () => void }) {
+// After "Send for review": what happens next, and where to find the recording.
+function SentScreen({ storyLink }: { storyLink: string }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+      <p aria-hidden className="text-3xl text-emerald-700">✓</p>
+      <h2 ref={heading} tabIndex={-1} className="mt-2 text-xl font-semibold text-emerald-900 outline-none">
+        {t('sentTitle')}
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-emerald-900">{t('sentText')}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        <Link to="/recordings" className="inline-flex min-h-11 items-center rounded-full bg-stone-900 px-5 font-semibold text-white hover:bg-stone-700">
+          {t('sentToMine')}
+        </Link>
+        <Link to={storyLink} className="inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-5 font-semibold hover:border-stone-500">
+          {t('backToStory')}
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+function SendForm({
+  recordingId,
+  missing,
+  usingUpload,
+  onBack,
+  onSent,
+}: {
+  recordingId: Id<'recordings'> | null
+  missing: number
+  usingUpload: boolean
+  onBack: () => void
+  onSent: () => void
+}) {
   const lastName = useQuery(api.recordings.lastNarratorName)
   const submit = useMutation(api.recordings.submit)
-  const navigate = useNavigate()
   const [name, setName] = useState<string | null>(null)
   const [language, setLanguage] = useState<Locale>(defaultLanguage)
   const [visibility, setVisibility] = useState<'public' | 'link'>('public')
@@ -666,7 +702,8 @@ function SendForm({ recordingId, missing, usingUpload, onBack }: { recordingId: 
     setBusy(true)
     try {
       await submit({ recordingId: recordingId!, narratorName: narrator, language, visibility, consentGiven: consent, containsChildVoice: child, parentConsentGiven: child ? parent : undefined })
-      navigate('/recordings', { state: { sent: true } })
+      onSent()
+      window.scrollTo({ top: 0 })
     } catch (err) {
       setError(errorText(err))
       setBusy(false)

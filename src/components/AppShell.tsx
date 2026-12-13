@@ -47,6 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function TopBar({ opening }: { opening: boolean }) {
   const me = useQuery(api.users.me)
+  // Admins only: recordings waiting for review, as a small badge linking to the moderation screen.
+  const pending = useQuery(api.recordings.pendingCount, me?.isAdmin ? {} : 'skip')
   const location = useLocation()
   // Signing in returns here, including any query string.
   const here = location.pathname + location.search
@@ -96,6 +98,17 @@ function TopBar({ opening }: { opening: boolean }) {
         </nav>
 
         <div className="flex items-center gap-3">
+          {pending ? (
+            <Link
+              to="/review#recordings"
+              aria-label={pending === 1 ? '1 recording waiting for review' : `${pending} recordings waiting for review`}
+              title="Recordings waiting for review"
+              className="inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full bg-amber-400 px-2.5 text-sm font-bold text-stone-900 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              {pending}
+              <span className="hidden font-semibold sm:inline">to review</span>
+            </Link>
+          ) : null}
           {/* Signed in only: a quiet secondary action, since visitors mainly come to read. */}
           {me && (
             <Link

@@ -230,4 +230,28 @@ describe("recordings", () => {
     expect(["audio/webm;codecs=opus", "audio/mp4", "audio/x-m4a", "audio/mpeg", "audio/wav", "video/mp4", "video/webm"].every(isAudioType)).toBe(true);
     expect(["image/png", "video/quicktime", "", undefined].some(isAudioType)).toBe(false);
   });
+
+  test("the story page shows only my own recordings waiting for review; admins get the number waiting", async () => {
+    const users = await setupUsers();
+    const storyId = await threeScenes(users);
+    expect(await users.t.query(api.recordings.myPendingForStory, { storyId })).toEqual([]);
+    expect(await users.t.query(api.recordings.pendingCount, {})).toBeNull();
+
+    // A draft isn't waiting yet.
+    await clip(users, users.reader, storyId, 1);
+    expect(await users.reader.query(api.recordings.myPendingForStory, { storyId })).toEqual([]);
+    const mine = await clip(users, users.reader, storyId, 2);
+    await users.reader.mutation(api.recordings.submit, { recordingId: mine, ...details });
+    await recordAndSend(users, users.stranger, storyId);
+
+    expect(await users.reader.query(api.recordings.myPendingForStory, { storyId })).toMatchObject([{ _id: mine, narratorName: "Olga" }]);
+    expect(await users.stranger.query(api.recordings.myPendingForStory, { storyId })).toHaveLength(1);
+    expect(await users.author.query(api.recordings.myPendingForStory, { storyId })).toEqual([]);
+    expect(await users.reader.query(api.recordings.pendingCount, {})).toBeNull();
+    expect(await users.admin.query(api.recordings.pendingCount, {})).toBe(2);
+
+    await users.admin.mutation(api.recordings.review, { id: mine, decision: "approved" });
+    expect(await users.reader.query(api.recordings.myPendingForStory, { storyId })).toEqual([]);
+    expect(await users.admin.query(api.recordings.pendingCount, {})).toBe(1);
+  });
 });

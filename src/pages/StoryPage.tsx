@@ -7,7 +7,7 @@ import { CharacterCards } from '../components/CharacterCard'
 import { ClosingRitual } from '../components/ClosingRitual'
 import { basketStoryOf } from '../basket'
 import { AskForStory } from '../components/IllustrationRequest'
-import { ListenBlock, RecordInvite } from '../components/Voices'
+import { ListenBlock, MyPendingRecordings, RecordInvite } from '../components/Voices'
 import { IllustratorCredit } from '../components/IllustratorCredit'
 import { IllustratorPicker } from '../components/IllustratorPicker'
 import { Illustration } from '../components/Illustration'
@@ -148,6 +148,7 @@ export default function StoryPage() {
       <p className="mt-1 text-sm text-stone-500">Large text with gentle scrolling, for reading aloud.</p>
       {/* People reading it aloud (S1): hidden until there's an approved public recording. */}
       {story.status === 'approved' && <ListenBlock story={story} />}
+      {story.status === 'approved' && <MyPendingRecordings story={story} />}
       {story.status === 'approved' && (
         <div className="mt-5 flex flex-wrap items-start gap-2">
           <ReaderActions story={basketStoryOf(story)} hasPlace={story.location !== undefined} />

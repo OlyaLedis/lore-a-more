@@ -465,6 +465,41 @@ export async function deleteRecordingsOf(ctx: MutationCtx, storyId: Id<"stories"
   }
 }
 
+// The story page, for the signed-in person only: their own recordings of this story that wait for review,
+// so they see that what they sent was saved. Empty for guests and for everyone else's recordings.
+export const myPendingForStory = query({
+  args: { storyId: v.id("stories") },
+  returns: v.array(v.object({ _id: v.id("recordings"), narratorName: v.string(), submittedAt: v.union(v.number(), v.null()) })),
+  handler: async (ctx, { storyId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+    const pending = await ctx.db
+      .query("recordings")
+      .withIndex("by_storyId_and_status", (q) => q.eq("storyId", storyId).eq("status", "pending"))
+      .take(200);
+    return pending
+      .filter((r) => r.userId === userId && !r.deletedAt)
+      .map((r) => ({ _id: r._id, narratorName: r.narratorName, submittedAt: r.submittedAt ?? null }));
+  },
+});
+
+// For the admin badge in the menu: how many recordings wait for review (up to 99), or null for anyone
+// who isn't an admin (no error, so the menu can ask on every page).
+export const pendingCount = query({
+  args: {},
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    const user = userId ? await ctx.db.get(userId) : null;
+    if (!user?.isAdmin) return null;
+    const pending = await ctx.db
+      .query("recordings")
+      .withIndex("by_status", (q) => q.eq("status", "pending"))
+      .take(100);
+    return Math.min(pending.filter((r) => !r.deletedAt).length, 99);
+  },
+});
+
 // S5: the moderation queue, one status at a time (oldest first for pending, newest first otherwise).
 export const queue = query({
   args: { status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")) },

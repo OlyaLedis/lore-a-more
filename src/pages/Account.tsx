@@ -10,6 +10,7 @@ const row = 'flex items-center justify-between px-5 py-4 hover:bg-stone-50'
 
 export default function Account() {
   const me = useQuery(api.users.me)
+  const pending = useQuery(api.recordings.pendingCount, me?.isAdmin ? {} : 'skip')
   const setAgeRange = useMutation(api.users.setAgeRange)
   const { signOut } = useAuthActions()
   const navigate = useNavigate()
@@ -54,8 +55,16 @@ export default function Account() {
           Your library <span aria-hidden>›</span>
         </Link>
         {me.isAdmin && (
-          <Link to="/review" className={row}>
-            Review submissions <span aria-hidden>›</span>
+          <Link to={pending ? '/review#recordings' : '/review'} className={row}>
+            <span>
+              Review submissions
+              {pending ? (
+                <span className="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-stone-900">
+                  {pending === 1 ? '1 recording' : `${pending} recordings`}
+                </span>
+              ) : null}
+            </span>
+            <span aria-hidden>›</span>
           </Link>
         )}
         {me.isAdmin && (
