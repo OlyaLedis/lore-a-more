@@ -13,7 +13,8 @@ import { internalMutation, internalQuery, type MutationCtx } from "./_generated/
 import { cleanStoryInput, storyInputObject } from "./stories";
 import { newStoryCode } from "./storyCodes";
 import { cleanCover, filesOf } from "./covers";
-import { cleanScenes, deleteUnusedFiles, scenesOf } from "./scenes";
+import { bodyOf, cleanScenes, deleteUnusedFiles, scenesOf } from "./scenes";
+import { scene as sceneValidator, storyCover } from "./schema";
 
 // The byline on imported legends: the short retellings are ours; the source note names the original.
 const BYLINE = "Loramore";
@@ -190,6 +191,53 @@ export const pictureList = internalQuery({
       if (cover || illustration) out.push({ importId: story.importId!, title: story.title, cover, illustration });
     }
     return out;
+  },
+});
+
+// Copying pictures between deployments (scripts/copy-pictures.ts, dev → production): every curated
+// legend's scenes and cover, with download links for each file. It only reads.
+export const pictureState = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const legends = await ctx.db
+      .query("stories")
+      .withIndex("by_importId", (q) => q.gt("importId", ""))
+      .take(1000);
+    const url = async (id: Id<"_storage"> | undefined) => (id ? await ctx.storage.getUrl(id) : null);
+    const out = [];
+    for (const story of legends) {
+      const scenes = [];
+      for (const s of scenesOf(story)) {
+        const illustrations = [];
+        for (const i of s.illustrations) illustrations.push({ ...i, url: await url(i.storageId), videoUrl: await url(i.video) });
+        scenes.push({ id: s.id, text: s.text, illustrations });
+      }
+      const cover = story.cover?.kind === "image" ? { ...story.cover, url: await url(story.cover.storageId) } : (story.cover ?? null);
+      out.push({ importId: story.importId!, title: story.title, scenes, cover });
+    }
+    return out;
+  },
+});
+
+// Sets a legend's pictures (scene by scene, in this scene order) and its cover to what another deployment
+// has, keeping this deployment's text for every scene it already has. Files no longer used go. Only for
+// copying pictures between deployments; the uploads are vouched for by whoever runs it (internal).
+export const copyPictures = internalMutation({
+  args: { importId: v.string(), scenes: v.optional(v.array(sceneValidator)), cover: v.optional(v.union(storyCover, v.null())) },
+  returns: v.null(),
+  handler: async (ctx, { importId, scenes, cover }) => {
+    const story = await ctx.db.query("stories").withIndex("by_importId", (q) => q.eq("importId", importId)).unique();
+    if (!story) throw new ConvexError(`No story ${importId}.`);
+    const before = filesOf(story);
+    const current = scenesOf(story);
+    const text = new Map(current.map((s) => [s.id, s.text]));
+    const next = scenes ? scenes.map((s) => ({ ...s, text: text.get(s.id) ?? s.text })) : current;
+    const lost = current.filter((s) => s.text.trim() && !next.some((n) => n.id === s.id));
+    if (lost.length) throw new ConvexError(`${importId}: scene ${lost.map((s) => s.id).join(", ")} would lose its text.`);
+    const nextCover = cover === undefined ? story.cover : (cover ?? undefined);
+    await ctx.db.patch("stories", story._id, { scenes: next, body: bodyOf(next), cover: nextCover });
+    await deleteUnusedFiles(ctx, before, filesOf({ scenes: next, cover: nextCover }));
+    return null;
   },
 });
 
