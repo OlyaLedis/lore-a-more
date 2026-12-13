@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { INSERTS, type InsertProps } from './registry'
 
 // Interactive inserts in a story's text. A story marks the spot with its name on a line of its own, such
@@ -16,7 +17,9 @@ export function StoryInsert({ name, language, dark = false }: { name: string } &
   }
   return (
     <div className="my-8" data-insert={name}>
-      <Insert language={language} dark={dark} />
+      <Suspense fallback={null}>
+        <Insert language={language} dark={dark} />
+      </Suspense>
     </div>
   )
 }

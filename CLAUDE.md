@@ -159,7 +159,7 @@ language naming the original's ("Automatisch aus dem Russischen übersetzt.", `T
 Olga reading them first (production still needs her "y"). A general feedback form (text, translation, illustration) is planned. **Inserts**: a line holding only `{{name}}` (same in every
 language) shows the insert `name` from `src/inserts/` (`INSERTS` in `registry.ts`), which gets the story's language and shows its own words in it;
 `convex/inserts.ts` keeps markers out of `body` (search, excerpts) and `readingScenes` (recording, listening). Add one by
-writing its component and a line in `INSERTS`.
+writing its component and a line in `INSERTS`. `{{flag-shots}}` ("The Nine in the Weathervane", scene s4): tap the weathervane flag to shoot holes in the order of `assets/holes.json` (they draw a 9), with a bang sound made in the browser and "Again" to start over; its words are in `src/inserts/flagShotsText.ts`, its pictures in `assets/`.
 
 **Map style.** All maps use `BaseMap` (`src/components/StoryMap.tsx`). Its base map comes from
 `src/mapStyle.ts`, where all zoom levels are Leaflet's, the same as the position strip shows.

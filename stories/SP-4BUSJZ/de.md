@@ -16,6 +16,8 @@ Da nahm der Wilddieb seine Büchse und sprach gute Jägersprüche darüber. Er n
 
 ## s4
 
+{{flag-shots}}
+
 Dann noch achtmal, jede Kugel genau an der richtigen Stelle, und mit dem neunten Schuss war die Ziffer Neun fertig, die man heute noch in der Fahne auf dem Eschenheimer Turm sehen kann. Da gab es großen Jubel um den Schützen.
 
 ## s5

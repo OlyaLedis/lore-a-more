@@ -23,3 +23,20 @@ describe('story inserts', () => {
     ])
   })
 })
+
+describe('the flag-shots insert', () => {
+  test('its holes come strictly in the order of assets/holes.json, and its words follow the story language', async () => {
+    const json = (await import('../assets/holes.json')).default
+    const { HOLES, FLAG_TEXT } = await import('./inserts/flagShotsText')
+    expect(HOLES).toEqual(json)
+    expect(HOLES.map((h) => h.f)).toEqual(['hole5.png', 'hole4.png', 'hole1.png', 'hole2.png', 'hole3.png', 'hole6.png', 'hole7.png', 'hole8.png', 'hole3.png', 'hole9.png'])
+    expect(FLAG_TEXT.ru).toEqual({ tap: 'Нажми на флаг!', again: 'Ещё раз', bam: 'БАМ!' })
+    expect(FLAG_TEXT.de).toEqual({ tap: 'Tipp auf die Fahne!', again: 'Nochmal', bam: 'BAM!' })
+    expect(FLAG_TEXT.en).toEqual({ tap: 'Tap the flag!', again: 'Again', bam: 'BANG!' })
+  })
+
+  test('{{flag-shots}} is a known insert', async () => {
+    const { INSERTS } = await import('./inserts/registry')
+    expect(INSERTS['flag-shots']).toBeDefined()
+  })
+})
