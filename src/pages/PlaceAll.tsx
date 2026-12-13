@@ -21,7 +21,8 @@ export default function PlaceAll() {
   // Usually opened from Home's "See all", so this goes back there (keeping Home's scroll position)
   // rather than adding Home again; opened directly, it goes to Home.
   const back = useBackLink(place ? { to: '/', label: placeHeading(place) } : null)
-  const where = place ? placeHeading(place).replace(/^Stories /, '') : ''
+  // "near Eppstein", for a searched place too: the list reaches around it, not only inside it.
+  const where = place ? placeHeading(place).replace(/^Stories (in|near) /, 'near ') : ''
   usePageName(place ? (known ? `${known.label} ${where}` : `All stories ${where}`) : null)
 
   // Without a chosen place there's nothing to list; start from the beginning.
