@@ -14,9 +14,9 @@ So Winkelsee was given his gun and told to do what he had boasted. If he could, 
 
 Then the poacher took his gun and spoke over it with good huntsman’s charms. He took bullets that were not to be trifled with either, and he raised the gun, aimed at the vane, and fired. There was a little hole in the tin, and everyone laughed and shouted bravo.
 
-## s4
-
 {{flag-shots}}
+
+## s4
 
 Then eight more times, each bullet in exactly the right place, and with the ninth shot the figure nine was finished, which can still be seen in the vane on the Eschenheim Tower today. There was a great cheer around the marksman.
 

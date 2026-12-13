@@ -14,9 +14,9 @@ So gab man Winkelsee seine Büchse und sagte ihm, er solle tun, womit er geprahl
 
 Da nahm der Wilddieb seine Büchse und sprach gute Jägersprüche darüber. Er nahm auch Kugeln, mit denen nicht zu spaßen war. Dann hob er die Büchse, zielte auf die Fahne und schoss. Da war ein kleines Loch im Blech, und alle lachten und riefen Bravo.
 
-## s4
-
 {{flag-shots}}
+
+## s4
 
 Dann noch achtmal, jede Kugel genau an der richtigen Stelle, und mit dem neunten Schuss war die Ziffer Neun fertig, die man heute noch in der Fahne auf dem Eschenheimer Turm sehen kann. Da gab es großen Jubel um den Schützen.
 
