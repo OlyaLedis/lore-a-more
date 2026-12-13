@@ -353,7 +353,7 @@ on dev and production, credited as such, to be replaced before going public; 95,
 illustrations (no credit). `node scripts/import-story-folders.ts <folder> [--prod]` loads full stories from story folders
 (`093-giant-of-eppstein/story.md` and `images/`, kept out of the repo) onto the legends with the same number: only the
 `## Older` version for now, skipping pictures marked `PLACEHOLDER`. `import-legends` never replaces a story's several scenes
-with the file's one-scene summary. Character cards (`convex/characters.ts`, `CharacterCards` after the story text) describe a
+with the file's one-scene summary, nor the source a full text was written from. `node scripts/load-written-stories.ts <file.json> [--dry] [--files] [--prod]` loads full English texts written from sources (entries with `"written": true`, found by legend number; `legends:replaceText`): one scene per scene, the citation as the source (no link, *italics* removed, stray `# Batch` headings dropped); `--files` rewrites `stories/<code>/en.md` and removes the old summary's `de.md`/`ru.md` until they are translated again. Character cards (`convex/characters.ts`, `CharacterCards` after the story text) describe a
 legendary being for the grown-up telling the story: drafted from source excerpts with `Lore-a-More Stories/character-card-prompt.md`,
 reviewed, and loaded by `node scripts/import-character-cards.ts "Lore-a-More Stories/Characters" [--prod]`, which loads only
 files marked `Status: reviewed` (`--drafts` adds drafts, dev only). `characterStories` links a card to its stories by number. The app is an installable PWA (`vite-plugin-pwa` in `vite.config.ts`: manifest, auto-updating

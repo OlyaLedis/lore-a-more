@@ -245,6 +245,9 @@ export default function StoryPage() {
 }
 
 // Says where the story comes from, without presenting a retelling as verified history.
+// "…1783." stays "…1783.", not "…1783..": a source written as a full sentence keeps its own full stop.
+const sentence = (s: string) => (/[.!?…]["”»')]*$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
+
 function SourceNote({ source }: { source: Doc<'stories'>['source'] }) {
   if (!source) return null
   let text
@@ -252,10 +255,10 @@ function SourceNote({ source }: { source: Doc<'stories'>['source'] }) {
     text = 'A personal story, shared by the person who lived it or their family.'
   } else if (source.kind === 'retelling') {
     text = `A creative retelling of a traditional story, not a historical account.${
-      source.detail ? ` Heard or read from: ${source.detail}.` : ''
+      source.detail ? ` Heard or read from: ${sentence(source.detail)}` : ''
     }`
   } else {
-    text = `Based on: ${source.detail}. This is the author's version, not a quotation of the source.`
+    text = `Based on: ${sentence(source.detail ?? '')} This is the author's version, not a quotation of the source.`
   }
   return (
     <p className="mt-8 border-l-2 border-stone-300 pl-4 text-sm text-stone-600">

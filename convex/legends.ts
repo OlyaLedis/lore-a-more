@@ -15,6 +15,7 @@ import { newStoryCode } from "./storyCodes";
 import { cleanCover, filesOf } from "./covers";
 import { bodyOf, cleanScenes, deleteUnusedFiles, scenesOf } from "./scenes";
 import { scene as sceneValidator, storyCover } from "./schema";
+import { storySource } from "./taxonomy";
 
 // The byline on imported legends: the short retellings are ours; the source note names the original.
 const BYLINE = "Loramore";
@@ -84,15 +85,18 @@ export const importLegends = internalMutation({
 function keepPictures(story: Infer<typeof storyInputObject>, existing: Doc<"stories">) {
   const existingScenes = scenesOf(existing);
   const old = new Map(existingScenes.map((scene) => [scene.id, scene.illustrations]));
-  // The legends file holds one short scene. A story already loaded in full (scripts/import-story-folders.ts)
-  // keeps its scenes, so importing the file again never puts the summary back.
-  const scenes = story.scenes.length === 1 && existingScenes.length > 1
+  // The legends file holds one short scene. A story already loaded in full (scripts/import-story-folders.ts,
+  // scripts/load-written-stories.ts) keeps its scenes, and the source its full text was written from, so
+  // importing the file again never puts the summary (or the summary's source) back.
+  const full = story.scenes.length === 1 && existingScenes.length > 1;
+  const scenes = full
     ? existingScenes
     : story.scenes.map((scene) =>
         scene.illustrations.length === 0 && old.has(scene.id) ? { ...scene, illustrations: old.get(scene.id)! } : scene,
       );
   const cover = story.cover.kind === "colors" && existing.cover?.kind === "image" ? existing.cover : story.cover;
-  return { ...story, scenes, cover };
+  const source = full && existing.source ? existing.source : story.source;
+  return { ...story, scenes, cover, source };
 }
 
 // Pictures for legends: upload a file to the URL from pictureUploadUrl, then setPicture makes it the
@@ -191,6 +195,33 @@ export const pictureList = internalQuery({
       if (cover || illustration) out.push({ importId: story.importId!, title: story.title, cover, illustration });
     }
     return out;
+  },
+});
+
+// A legend's full text, written from its source (scripts/load-written-stories.ts): its scenes in order, by id,
+// replacing the short summary, and the source it was written from. Pictures on a scene with the same id stay,
+// and so does the cover. Nothing else about the story changes.
+export const replaceText = internalMutation({
+  args: {
+    importId: v.string(),
+    scenes: v.array(v.object({ id: v.string(), text: v.string() })),
+    source: storySource,
+  },
+  returns: v.object({ title: v.string(), scenes: v.number() }),
+  handler: async (ctx, { importId, scenes, source }) => {
+    const story = await ctx.db.query("stories").withIndex("by_importId", (q) => q.eq("importId", importId)).unique();
+    if (!story) throw new ConvexError(`No story ${importId}.`);
+    if (scenes.length === 0 || scenes.some((s) => !s.text.trim())) throw new ConvexError(`${importId}: every scene needs text.`);
+    if (new Set(scenes.map((s) => s.id)).size !== scenes.length) throw new ConvexError(`${importId}: a scene id is given twice.`);
+    const detail = source.detail?.trim();
+    if (source.kind === "reference" && !detail) throw new ConvexError(`${importId}: the source needs a description.`);
+    const pictures = new Map(scenesOf(story).map((s) => [s.id, s.illustrations]));
+    const next = scenes.map((s) => ({ id: s.id, text: s.text.trim(), illustrations: pictures.get(s.id) ?? [] }));
+    // Pictures on scenes that are gone would be lost: refuse rather than drop them.
+    const dropped = scenesOf(story).filter((s) => s.illustrations.length && !next.some((n) => n.id === s.id));
+    if (dropped.length) throw new ConvexError(`${importId}: scene ${dropped.map((s) => s.id).join(", ")} has pictures and isn't in the new text.`);
+    await ctx.db.patch("stories", story._id, { scenes: next, body: bodyOf(next), source: { ...source, ...(detail ? { detail } : {}) } });
+    return { title: story.title, scenes: next.length };
   },
 });
 

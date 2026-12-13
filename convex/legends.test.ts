@@ -103,3 +103,32 @@ test("a legend can have a cover of its own, apart from its illustration", async 
   expect(last?.cover).toMatchObject({ kind: "image", storageId: knight });
   expect(await t.run(async (ctx) => await ctx.db.system.get("_storage", wide))).toBeNull();
 });
+
+test("a full written text replaces the summary; importing the legends file again keeps the text and its source", async () => {
+  const { t } = await setupUsers();
+  await t.mutation(internal.legends.importLegends, { legends: [legend("The Giant")] });
+  const cover = await storeImage(t);
+  await t.mutation(internal.legends.setPicture, { importId: "legend-1", storageId: cover, alt: "A giant", use: "cover" });
+
+  const source = { kind: "reference" as const, detail: "  Brothers Grimm, Deutsche Sagen, no. 28  " };
+  const scenes = [
+    { id: "s1", text: "Long ago a giant lived on the rock." },
+    { id: "s2", text: "A knight came with an iron net." },
+  ];
+  expect(await t.mutation(internal.legends.replaceText, { importId: "legend-1", scenes, source })).toEqual({ title: "The Giant", scenes: 2 });
+  const read = async () => await t.run(async (ctx) => await ctx.db.query("stories").withIndex("by_importId", (q) => q.eq("importId", "legend-1")).unique());
+  let story = (await read())!;
+  expect(story.scenes?.map((s) => s.text)).toEqual(scenes.map((s) => s.text));
+  expect(story.body).toBe("Long ago a giant lived on the rock.\n\nA knight came with an iron net.");
+  expect(story.source).toEqual({ kind: "reference", detail: "Brothers Grimm, Deutsche Sagen, no. 28" });
+  expect(story.cover).toMatchObject({ kind: "image", storageId: cover });
+
+  // The legends file still has the one-scene summary and its old source: neither comes back.
+  await t.mutation(internal.legends.importLegends, { legends: [legend("The Giant")] });
+  story = (await read())!;
+  expect(story.scenes).toHaveLength(2);
+  expect(story.source).toEqual({ kind: "reference", detail: "Brothers Grimm, Deutsche Sagen, no. 28" });
+
+  await expect(t.mutation(internal.legends.replaceText, { importId: "legend-1", scenes: [{ id: "s1", text: " " }], source })).rejects.toThrow("every scene needs text");
+  await expect(t.mutation(internal.legends.replaceText, { importId: "legend-9", scenes, source })).rejects.toThrow("No story legend-9");
+});
