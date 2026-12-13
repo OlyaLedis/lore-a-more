@@ -138,6 +138,9 @@ export default function StoryPage() {
       <div className="mt-4">
         <StoryTags story={story} />
       </div>
+      {/* The story's language, right under its age and topics, before anything to read or play. */}
+      <LanguageSwitch state={language} className="mt-3" />
+      <TranslationNote state={language} className="mt-1" />
       {me?.isAdmin && <IllustratorPicker storyId={story._id} />}
       <Link
         to={readPath(story)}
@@ -155,8 +158,6 @@ export default function StoryPage() {
           <SeasonalToggle storyId={story._id} />
         </div>
       )}
-      <LanguageSwitch state={language} className="mt-6" />
-      <TranslationNote state={language} className="mt-2" />
       {joinPictureOnlyScenes(language.scenes).map((scene, i, scenes) => {
         const figures = scene.illustrations.map(
           (ill) =>
