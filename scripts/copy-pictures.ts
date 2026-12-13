@@ -103,31 +103,39 @@ if (!dry) {
   for (const l of prod) prodById.set(l.importId, l)
 }
 const devByTile = new Map(dev.filter((l) => tileOf(l)).map((l) => [tileOf(l)!, l]))
+// Tiles whose file no legend on production has (a story only on dev, or a cover since replaced) are
+// uploaded once each and shared, as on dev.
+const uploadedTiles = new Map<string, string>()
+// Already copied on an earlier run: a story sharing the file has a placeholder with the same settings.
+for (const d of dev) {
+  if (!d.cover || d.cover.kind !== 'image' || !d.cover.placeholder || devByTile.has(d.cover.storageId)) continue
+  const p = prodById.get(d.importId)?.cover
+  if (p && p.kind === 'image' && p.placeholder && coverKey(p) === coverKey(d.cover) && !uploadedTiles.has(d.cover.storageId)) {
+    uploadedTiles.set(d.cover.storageId, p.storageId)
+  }
+}
 let tiles = 0
 for (const d of dev) {
   if (!d.cover || d.cover.kind !== 'image' || !d.cover.placeholder) continue
   const p = prodById.get(d.importId)
+  if (!p) continue
   const source = devByTile.get(d.cover.storageId)
-  if (!p || !source) {
-    console.log(`– ${d.importId}: tile source ${source ? 'found' : 'not found'}${p ? '' : ', not on production'}; skipped`)
-    continue
-  }
-  const target = prodById.get(source.importId)
-  const tile = target && tileOf(target)
-  if (!tile && !dry) {
-    console.log(`– ${d.importId}: ${source.importId} has no tile on production; skipped`)
-    continue
-  }
-  const want = coverKey(d.cover)
+  const target = source && prodById.get(source.importId)
+  let tile = target ? tileOf(target) : null
+  const from = source && tile ? `${source.importId} ${source.title}` : 'its own copy of the file'
   const has = p.cover && p.cover.kind === 'image' && p.cover.placeholder ? p.cover : null
-  if (has && coverKey(has) === want && has.storageId === tile) continue
+  if (has && coverKey(has) === coverKey(d.cover) && has.storageId === (tile ?? uploadedTiles.get(d.cover.storageId))) continue
   tiles++
   if (dry) {
-    console.log(`· ${d.importId} ${d.title}: tile from ${source.importId} ${source.title}`)
+    console.log(`· ${d.importId} ${d.title}: tile from ${from}`)
     continue
+  }
+  if (!tile) {
+    tile = uploadedTiles.get(d.cover.storageId) ?? (await upload(d.cover.url, `${d.importId} tile`))
+    uploadedTiles.set(d.cover.storageId, tile)
   }
   const { url: _url, ...rest } = d.cover
   convex('legends:copyPictures', { importId: d.importId, cover: { ...rest, storageId: tile } }, true)
-  console.log(`✓ ${d.importId} ${d.title}: tile from ${source.importId} ${source.title}`)
+  console.log(`✓ ${d.importId} ${d.title}: tile from ${from}`)
 }
 console.log(`${dry ? 'Would change' : 'Changed'}: ${changed} legends' pictures, ${tiles} tiles.`)

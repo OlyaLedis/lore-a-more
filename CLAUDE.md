@@ -347,7 +347,7 @@ uploads pictures (`legends:pictureUploadUrl`) and makes each one a legend's cove
 text (`legends:setPicture`, replacing an earlier one; `"use": "cover"` or `"illustration"` sets only one, so a legend
 can have a cover of its own, which re-imports keep). `node scripts/export-legend-pictures.ts <folder>` saves the dev
 deployment's legend pictures and a matching `pictures.json` (via `legends:pictureList`), to copy them to production
-with `legend-pictures.ts --prod` after `import-legends --prod`. The files and list stay outside the repo; the
+with `legend-pictures.ts --prod` after `import-legends --prod`. `node scripts/copy-pictures.ts [--dry]` makes every legend's scene pictures, animations, own covers, and placeholder tiles on production the same as on dev (`legends:pictureState` / `legends:copyPictures`; texts untouched, files production already has are reused, unused ones deleted; running it again changes nothing). The files and list stay outside the repo; the
 Rhine–Main legends 93, 94, 97, 104, 108, 114, and 117 have FPO placeholder pictures (from a printed book; 104 a drawing)
 on dev and production, credited as such, to be replaced before going public; 95, 96, 98, and 115 have the final
 illustrations (no credit). `node scripts/import-story-folders.ts <folder> [--prod]` loads full stories from story folders
