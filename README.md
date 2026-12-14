@@ -1,8 +1,23 @@
-# Loramore
+# Loramore (Lore-a-More)
 
-A place where people share stories for others to read. Writers sign in and submit a story; it stays
-hidden until a moderator approves it, then it appears in the public feed. Writers can edit or
-delete their own stories; edits to a published story are reviewed before they replace it.
+**Live app:** https://lore-a-more.vercel.app (works on a phone, and can be installed to the home screen)
+
+Loramore is a map of real legends and local stories, each tied to the place where it happened. You
+choose a place (or use your location) and find the stories told there: legends, true tales and
+wonder tales, with illustrations, a reading mode for reading aloud to children, and the words in
+English, German or Russian. Anyone signed in can add a story or record themselves reading one; a
+moderator approves both before others see them.
+
+**Run it locally** (Node.js 22+; full steps in sections 2 to 5 below):
+
+```sh
+git clone https://github.com/OlyaLedis/lore-a-more.git olga && cd olga
+npm install
+npx convex dev     # tab 1: the backend (asks you to log in to Convex the first time)
+npm run dev        # tab 2: the website at http://localhost:5173
+```
+
+Sign-in needs keys on your Convex deployment (section 4b), and place search a free MapTiler key (4c).
 
 - **Frontend:** React + Vite + TypeScript + Tailwind CSS (`src/`)
 - **Backend:** [Convex](https://convex.dev) — database, server functions, and auth (`convex/`)
