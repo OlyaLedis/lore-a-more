@@ -167,6 +167,7 @@ export default function StoryPage() {
                   video={ill.videoUrl}
                   videoLabel={ill.videoLabel}
                   maxHeight="28rem"
+                  size={ill.size}
                   onOpen={() => setEnlarged({ url: ill.url!, alt: ill.alt, credit: ill.credit })}
                 />
                 {ill.credit && (

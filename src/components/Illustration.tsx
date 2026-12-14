@@ -32,6 +32,7 @@ export function Illustration({
   onOpen,
   highlight = false,
   multiply = true,
+  size = 1,
   className = '',
 }: {
   picture: Picture
@@ -53,9 +54,12 @@ export function Illustration({
   // Multiplies the picture onto the page, so its white paper takes the page's colour and leaves no visible
   // edge. Off on a dark page, where it would turn the picture nearly black.
   multiply?: boolean
+  // Shown smaller than usual: a share of its normal size (`illustration.size`), centred.
+  size?: number
   // For the button around the picture (its focus ring).
   className?: string
 }) {
+  if (size < 1) maxHeight = `calc(${maxHeight} * ${size})`
   const box = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const [ratio, setRatio] = useState<number | null>(null)
@@ -143,7 +147,7 @@ export function Illustration({
       onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
       draggable={false}
       className={panorama ? 'block h-full w-auto max-w-none' : `mx-auto w-auto ${multiply ? 'mix-blend-multiply' : ''}`}
-      style={panorama ? undefined : { maxHeight }}
+      style={panorama ? undefined : { maxHeight, maxWidth: size < 1 ? `${size * 100}%` : undefined }}
     />
   )
 

@@ -4,12 +4,12 @@ import type { Id } from '../convex/_generated/dataModel'
 export type DraftScene = {
   id: string
   text: string
-  illustrations: { storageId: Id<'_storage'>; alt: string; credit: string; url: string | null; video?: Id<'_storage'>; videoLabel?: string }[]
+  illustrations: { storageId: Id<'_storage'>; alt: string; credit: string; url: string | null; video?: Id<'_storage'>; videoLabel?: string; size?: number }[]
 }
 
 // Scenes from the server (with picture URLs) as form drafts.
 export function draftsFromScenes(
-  scenes: { id: string; text: string; illustrations: { storageId: Id<'_storage'>; alt: string; credit?: string; url: string | null; video?: Id<'_storage'>; videoLabel?: string }[] }[],
+  scenes: { id: string; text: string; illustrations: { storageId: Id<'_storage'>; alt: string; credit?: string; url: string | null; video?: Id<'_storage'>; videoLabel?: string; size?: number }[] }[],
 ): DraftScene[] {
   return scenes.map((s) => ({
     ...s,
@@ -26,9 +26,10 @@ export function scenesForSubmit(drafts: DraftScene[]) {
       storageId: i.storageId,
       alt: i.alt.trim(),
       credit: i.credit.trim() || undefined,
-      // A picture's animation isn't edited in the form, but an edit keeps it.
+      // A picture's animation and size aren't edited in the form, but an edit keeps them.
       video: i.video,
       videoLabel: i.videoLabel,
+      size: i.size,
     })),
   }))
 }

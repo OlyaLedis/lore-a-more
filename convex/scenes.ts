@@ -13,6 +13,7 @@ export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_ALT = 200;
 const MAX_CREDIT = 200;
 const MAX_VIDEO_LABEL = 60;
+const MIN_PICTURE_SIZE = 0.25;
 const MAX_SCENE_ID = 40;
 
 // The id given to the single scene of a story written before scenes existed.
@@ -67,7 +68,9 @@ export async function cleanScenes(ctx: MutationCtx, scenes: Scene[]): Promise<Sc
       if (videoLabel && videoLabel.length > MAX_VIDEO_LABEL)
         throw new ConvexError(`Animation button words must be ${MAX_VIDEO_LABEL} characters or fewer.`);
       if (ill.video) await checkVideoFile(ctx, ill.video, `scene ${n}`);
-      illustrations.push({ storageId: ill.storageId, alt, credit, video: ill.video, videoLabel });
+      if (ill.size !== undefined && !(ill.size >= MIN_PICTURE_SIZE && ill.size <= 1))
+        throw new ConvexError(`A picture's size must be between ${MIN_PICTURE_SIZE} and 1.`);
+      illustrations.push({ storageId: ill.storageId, alt, credit, video: ill.video, videoLabel, size: ill.size });
     }
     cleaned.push({ id: s.id, text, illustrations });
   }

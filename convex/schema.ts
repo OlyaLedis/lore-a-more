@@ -32,6 +32,9 @@ export const illustration = v.object({
   video: v.optional(v.id("_storage")),
   // What tapping the picture shows, for the line under it: "Tap the picture to see the giant’s shadow".
   videoLabel: v.optional(v.string()),
+  // Shown smaller than usual: a share of its normal size, 0.25 to 1 ("0.75" = three quarters). Set by hand
+  // for a picture that looks too big on the page; most pictures have none.
+  size: v.optional(v.number()),
 });
 
 // One part of a story, in reading order. Stories written before scenes existed have no `scenes`;
