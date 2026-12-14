@@ -32,6 +32,9 @@ export const illustration = v.object({
   video: v.optional(v.id("_storage")),
   // What tapping the picture shows, for the line under it: "Tap the picture to see the giant’s shadow".
   videoLabel: v.optional(v.string()),
+  // The video plays by itself, silently and over and over, in place of the still (a gentle loop, such as
+  // dresses floating in the air), instead of once on a tap. With reduced motion only the still shows.
+  videoLoop: v.optional(v.boolean()),
   // Shown smaller than usual: a share of its normal size, 0.25 to 1 ("0.75" = three quarters). Set by hand
   // for a picture that looks too big on the page; most pictures have none.
   size: v.optional(v.number()),

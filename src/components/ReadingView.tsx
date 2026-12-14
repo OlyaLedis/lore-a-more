@@ -13,7 +13,7 @@ import { Lightbox, type Picture } from './Lightbox'
 export type ReadingScene = {
   id: string
   text: string
-  illustrations: { alt: string; credit?: string; url: string | null; videoUrl?: string | null; videoLabel?: string; size?: number }[]
+  illustrations: { alt: string; credit?: string; url: string | null; videoUrl?: string | null; videoLabel?: string; videoLoop?: boolean; size?: number }[]
 }
 
 type PlayState = 'idle' | 'playing' | 'paused' | 'waiting' | 'finished'
@@ -407,6 +407,7 @@ export function ReadingView({
                         picture={picture}
                         video={ill.videoUrl}
                         videoLabel={ill.videoLabel}
+                        videoLoop={ill.videoLoop}
                         dark={dark}
                         maxHeight="60vh"
                         size={ill.size}

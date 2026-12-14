@@ -70,7 +70,8 @@ export async function cleanScenes(ctx: MutationCtx, scenes: Scene[]): Promise<Sc
       if (ill.video) await checkVideoFile(ctx, ill.video, `scene ${n}`);
       if (ill.size !== undefined && !(ill.size >= MIN_PICTURE_SIZE && ill.size <= 1))
         throw new ConvexError(`A picture's size must be between ${MIN_PICTURE_SIZE} and 1.`);
-      illustrations.push({ storageId: ill.storageId, alt, credit, video: ill.video, videoLabel, size: ill.size });
+      const videoLoop = (ill.video && ill.videoLoop) || undefined;
+      illustrations.push({ storageId: ill.storageId, alt, credit, video: ill.video, videoLabel, videoLoop, size: ill.size });
     }
     cleaned.push({ id: s.id, text, illustrations });
   }

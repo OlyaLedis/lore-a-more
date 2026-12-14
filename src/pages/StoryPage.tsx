@@ -166,6 +166,7 @@ export default function StoryPage() {
                   picture={{ url: ill.url, alt: ill.alt, credit: ill.credit }}
                   video={ill.videoUrl}
                   videoLabel={ill.videoLabel}
+                  videoLoop={ill.videoLoop}
                   maxHeight="28rem"
                   size={ill.size}
                   onOpen={() => setEnlarged({ url: ill.url!, alt: ill.alt, credit: ill.credit })}

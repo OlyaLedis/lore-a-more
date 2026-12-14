@@ -25,6 +25,7 @@ export function Illustration({
   picture,
   video,
   videoLabel,
+  videoLoop = false,
   dark = false,
   maxHeight,
   start = 'center',
@@ -40,6 +41,8 @@ export function Illustration({
   video?: string | null
   // What tapping it shows, after "Tap the picture to": "see the giant’s shadow".
   videoLabel?: string
+  // The video plays by itself, silently and over and over, in place of the still (LoopingIllustration).
+  videoLoop?: boolean
   // Reading mode's dark page (for the play button's colours).
   dark?: boolean
   // The tallest a picture may be, as a CSS length ("28rem", "60vh").
@@ -151,6 +154,21 @@ export function Illustration({
     />
   )
 
+  if (video && videoLoop) {
+    return (
+      <div ref={box} className={highlight ? RING : undefined}>
+        <LoopingIllustration
+          poster={picture.url}
+          video={video}
+          alt={picture.alt}
+          maxHeight={maxHeight}
+          maxWidth={size < 1 ? `${size * 100}%` : undefined}
+          multiply={multiply}
+        />
+      </div>
+    )
+  }
+
   if (video) {
     return (
       <div ref={box} className={highlight ? RING : undefined}>
@@ -237,6 +255,67 @@ export function Illustration({
           </button>
         )
       })}
+    </div>
+  )
+}
+
+// A picture that moves by itself: its video plays silently, over and over, laid over the still at the
+// same size (so nothing on the page moves while it loads); once it moves the still is hidden, so the
+// video alone blends into the page. Only while it's on screen. With reduced motion
+// only the still shows. Not a button: there's nothing to tap.
+const VIDEO_LIFT = 1.04
+
+function LoopingIllustration({
+  poster,
+  video,
+  alt,
+  maxHeight,
+  maxWidth,
+  multiply,
+}: {
+  poster: string
+  video: string
+  alt: string
+  maxHeight: string
+  maxWidth?: string
+  multiply: boolean
+}) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [moving, setMoving] = useState(false)
+  const blend = multiply ? 'mix-blend-multiply' : ''
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) el.play().catch(() => {})
+      else el.pause()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [video])
+
+  return (
+    <div className="flex justify-center">
+      <span className="relative inline-block overflow-hidden rounded-2xl align-top" style={{ maxWidth }}>
+        <img src={poster} alt={alt} draggable={false} className={`block w-auto max-w-full ${blend} ${moving ? 'opacity-0' : ''}`} style={{ maxHeight }} />
+        <video
+          ref={ref}
+          src={video}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          disablePictureInPicture
+          aria-hidden
+          tabIndex={-1}
+          onPlaying={() => setMoving(true)}
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${blend} ${moving ? 'opacity-100' : 'opacity-0'}`}
+          // A video's white paper comes out a shade off-white (and slightly green) once compressed, which would
+          // show as a pale box on the page; lifting it a little makes it white again, like the still.
+          style={{ filter: `brightness(${VIDEO_LIFT})` }}
+        />
+      </span>
     </div>
   )
 }

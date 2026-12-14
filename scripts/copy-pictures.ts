@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 
 const dry = process.argv.includes('--dry')
 
-type Pic = { storageId: string; alt: string; credit?: string; video?: string; videoLabel?: string; size?: number; url: string | null; videoUrl: string | null }
+type Pic = { storageId: string; alt: string; credit?: string; video?: string; videoLabel?: string; videoLoop?: boolean; size?: number; url: string | null; videoUrl: string | null }
 type Scene = { id: string; text: string; illustrations: Pic[] }
 type Cover =
   | { kind: 'image'; storageId: string; alt: string; credit?: string; placeholder?: boolean; scale: number; x: number; y: number; url: string | null }
@@ -28,7 +28,7 @@ function convex(fn: string, args: object, prod: boolean): string {
 }
 const state = (prod: boolean) => JSON.parse(convex('legends:pictureState', {}, prod)) as Legend[]
 
-const picKey = (p: Pic) => JSON.stringify([p.alt, p.credit ?? null, Boolean(p.video), p.videoLabel ?? null, p.size ?? null])
+const picKey = (p: Pic) => JSON.stringify([p.alt, p.credit ?? null, Boolean(p.video), p.videoLabel ?? null, p.videoLoop ?? null, p.size ?? null])
 const scenesKey = (scenes: Scene[]) => JSON.stringify(scenes.map((s) => [s.id, s.illustrations.map(picKey)]))
 const ownCover = (c: Cover) => (c && c.kind === 'image' && !c.placeholder ? c : null)
 const coverKey = (c: Cover) =>
@@ -81,7 +81,7 @@ for (const d of dev) {
       const storageId = same?.storageId ?? (await upload(i.url, `${d.importId} ${s.id} picture`))
       const video = i.video ? (same?.video ?? (await upload(i.videoUrl, `${d.importId} ${s.id} animation`))) : undefined
       mapped.set(i.storageId, storageId)
-      illustrations.push({ storageId, alt: i.alt, ...(i.credit && { credit: i.credit }), ...(video && { video }), ...(i.videoLabel && { videoLabel: i.videoLabel }), ...(i.size !== undefined && { size: i.size }) })
+      illustrations.push({ storageId, alt: i.alt, ...(i.credit && { credit: i.credit }), ...(video && { video }), ...(i.videoLabel && { videoLabel: i.videoLabel }), ...(i.videoLoop && { videoLoop: true }), ...(i.size !== undefined && { size: i.size }) })
     }
     scenes.push({ id: s.id, text: s.text, illustrations })
   }
