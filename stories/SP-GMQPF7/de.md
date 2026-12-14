@@ -6,4 +6,4 @@ In einem Kloster bei Soden lebte einst eine heilige Frau. Wenn sie Wäsche wusch
 
 ## s2
 
-Wenn die Leute von Soden das sahen, liefen sie alle vor ihre Häuser und konnten sich an dem Wunder nicht sattsehen. Es soll auch ein Zeichen für schönes Wetter gewesen sein.
+Wenn die Leute von Soden das sahen, liefen sie alle vor ihre Häuser. Sie konnten sich an dem Wunder nicht sattsehen. Es soll auch ein Zeichen für schönes Wetter gewesen sein.

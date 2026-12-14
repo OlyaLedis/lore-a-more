@@ -6,4 +6,4 @@ In a convent near Soden there once lived a holy woman. When she did the washing,
 
 ## s2
 
-When the people of Soden saw this they would all run out in front of their houses and could not gaze enough at the wonder. It is also said to have been a sign of fine weather.
+When the people of Soden saw this, they would all run out in front of their houses. They could not gaze enough at the wonder. It is also said to have been a sign of fine weather.
