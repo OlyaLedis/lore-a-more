@@ -129,7 +129,7 @@ browser at print size (A6, 148 × 105 mm plus 3 mm bleed, 300 dpi = 1819 × 1311
 show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
 
 **Closing ritual and "Our basket".** Every published story ends (story page and reading mode, via `ReadingView`'s `ending`) with
-`ClosingRitual`: "And three apples fell from heaven…", apples for the teller, the listener, and the one who takes the story to heart everywhere. The third is
+`ClosingRitual`: "And three apples fell from heaven…", apples for the teller, the listener, and the one who passes it on. The third is
 locked until the first two fall, then asks the teller "Did your listener ask a question or talk about the story?" ("Yes, we
 talked" fills it; "Not this time" leaves it waiting, warmly). Then a "look for" line: the story's optional `lookFor` (author-written
 in the form, or a `Look for:` line in a story folder; `import-legends` keeps it), else a general line naming the place. Rules are in
