@@ -20,8 +20,8 @@ export function paragraphsOf(text: string) {
 }
 
 // Sentence ends: . ! ? or … (with any closing quote or bracket), then space and a capital or opening
-// quote. Common abbreviations ("St. Martin") are not ends.
-const SENTENCE_END = /(?<!\b(?:St|Dr|Mr|Mrs|Ms|Mt|Nr|vol|pp?|ca|cf)\.)(?<=[.!?…]['’"”»)\]]*)\s+(?=['‘"“„«(]?[A-ZÀ-ÞĀ-ſ])/u
+// quote, in any alphabet (Latin, Cyrillic). Common abbreviations ("St. Martin") are not ends.
+const SENTENCE_END = /(?<!\b(?:St|Dr|Mr|Mrs|Ms|Mt|Nr|vol|pp?|ca|cf)\.)(?<=[.!?…]['’"”»)\]]*)\s+(?=['‘"“„«(]?\p{Lu})/u
 
 export function sentencesOf(paragraph: string) {
   return paragraph.split(SENTENCE_END).filter(Boolean)
