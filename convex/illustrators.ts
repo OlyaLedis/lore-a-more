@@ -5,7 +5,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { checkImageFile } from "./scenes";
 import { toCard } from "./storyCards";
 import { requireAdmin } from "./users";
@@ -371,5 +371,39 @@ export const setForStory = mutation({
     }
     for (const [order, illustratorId] of ids.entries()) await ctx.db.insert("storyIllustrators", { storyId, illustratorId, order });
     return null;
+  },
+});
+
+// From the terminal: a profile's About text, and "Based in" taken off (the personas live nowhere).
+//   npx convex run illustrators:setAbout '{"slug":"aino-lehtinen","bio":"…","clearBasedIn":true}'
+export const setAbout = internalMutation({
+  args: { slug: v.string(), bio: v.string(), clearBasedIn: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { slug, bio, clearBasedIn }) => {
+    const profile = await ctx.db.query("illustrators").withIndex("by_slug", (q) => q.eq("slug", slug)).unique();
+    if (!profile) throw new ConvexError(`No illustrator ${slug}.`);
+    const text = bio.trim();
+    if (!text || text.length > MAX_BIO) throw new ConvexError(`The About text must be 1–${MAX_BIO} characters.`);
+    await ctx.db.patch("illustrators", profile._id, { bio: text, ...(clearBasedIn ? { basedIn: undefined } : {}) });
+    return null;
+  },
+});
+
+// From the terminal: takes an illustrator's credit off one story (by its code), keeping the others' order.
+//   npx convex run illustrators:uncredit '{"slug":"clara-beaumont","code":"SP-EUE849"}'
+export const uncredit = internalMutation({
+  args: { slug: v.string(), code: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { slug, code }) => {
+    const profile = await ctx.db.query("illustrators").withIndex("by_slug", (q) => q.eq("slug", slug)).unique();
+    const story = await ctx.db.query("stories").withIndex("by_code", (q) => q.eq("code", code.toUpperCase())).unique();
+    if (!profile || !story) throw new ConvexError("No such illustrator or story.");
+    for await (const link of ctx.db.query("storyIllustrators").withIndex("by_storyId", (q) => q.eq("storyId", story._id))) {
+      if (link.illustratorId === profile._id) {
+        await ctx.db.delete(link._id);
+        return true;
+      }
+    }
+    return false;
   },
 });

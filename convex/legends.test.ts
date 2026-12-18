@@ -132,3 +132,45 @@ test("a full written text replaces the summary; importing the legends file again
   await expect(t.mutation(internal.legends.replaceText, { importId: "legend-1", scenes: [{ id: "s1", text: " " }], source })).rejects.toThrow("every scene needs text");
   await expect(t.mutation(internal.legends.replaceText, { importId: "legend-9", scenes, source })).rejects.toThrow("No story legend-9");
 });
+
+test("FPO pictures are hidden without deleting their files, the illustrator credit goes, and they can be put back", async () => {
+  const { t } = await setupUsers();
+  const own = await storeImage(t);
+  const fpo = await storeImage(t);
+  const base = legend("The Giant");
+  const scenes = [
+    {
+      id: "s1",
+      text: "A giant lived in the gorges.",
+      illustrations: [
+        { storageId: own, alt: "The giant" },
+        { storageId: fpo, alt: "Masked figures", credit: "Placeholder (FPO) from a printed book, for a student project" },
+      ],
+    },
+  ];
+  await t.mutation(internal.legends.importLegends, { legends: [{ ...base, story: { ...base.story, scenes } }] });
+  const storyId = await t.run(async (ctx) => (await ctx.db.query("stories").first())!._id);
+  await t.run(async (ctx) => {
+    const illustratorId = await ctx.db.insert("illustrators", { slug: "ingrid", name: "Ingrid", nameKey: "ingrid", links: [] });
+    await ctx.db.insert("storyIllustrators", { storyId, illustratorId, order: 0 });
+  });
+
+  expect(await t.mutation(internal.legends.hideFpoPictures, { importId: "legend-1" })).toEqual({
+    pictures: 1,
+    cover: false,
+    illustratorsRemoved: 1,
+  });
+  const hidden = await t.run(async (ctx) => ({
+    story: await ctx.db.get(storyId),
+    file: await ctx.storage.getUrl(fpo),
+    links: await ctx.db.query("storyIllustrators").collect(),
+  }));
+  expect(hidden.story?.scenes?.[0].illustrations.map((i) => i.storageId)).toEqual([own]);
+  expect(hidden.file).not.toBeNull();
+  expect(hidden.links).toHaveLength(0);
+  expect(await t.mutation(internal.legends.hideFpoPictures, { importId: "legend-1" })).toMatchObject({ pictures: 0 });
+
+  expect(await t.mutation(internal.legends.restoreHiddenPictures, { importId: "legend-1" })).toBe(1);
+  const back = await t.run(async (ctx) => ctx.db.get(storyId));
+  expect(back?.scenes?.[0].illustrations.map((i) => i.storageId)).toEqual([own, fpo]);
+});

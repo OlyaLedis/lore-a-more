@@ -351,9 +351,10 @@ text (`legends:setPicture`, replacing an earlier one; `"use": "cover"` or `"illu
 can have a cover of its own, which re-imports keep). `node scripts/export-legend-pictures.ts <folder>` saves the dev
 deployment's legend pictures and a matching `pictures.json` (via `legends:pictureList`), to copy them to production
 with `legend-pictures.ts --prod` after `import-legends --prod`. `node scripts/copy-pictures.ts [--dry]` makes every legend's scene pictures, animations, own covers, and placeholder tiles on production the same as on dev (`legends:pictureState` / `legends:copyPictures`; texts untouched, files production already has are reused, unused ones deleted; running it again changes nothing). The files and list stay outside the repo; the
-Rhine–Main legends 93, 94, 97, 104, 108, 114, and 117 have FPO placeholder pictures (from a printed book; 104 a drawing)
-on dev and production, credited as such, to be replaced before going public; 95, 96, 98, and 115 have the final
-illustrations (no credit). `node scripts/import-story-folders.ts <folder> [--prod]` loads full stories from story folders
+FPO placeholder pictures (credited "Placeholder (FPO)…", from a printed book; 104's a drawing) are hidden, not deleted:
+`legends:hideFpoPictures` moved them from legends 94, 104 (and its cover), and 114 into `hiddenPictures` and took those
+stories' illustrator credits off (`restoreHiddenPictures` puts the pictures back). The other pictures on the Rhine–Main
+legends are the final illustrations (no credit). `node scripts/import-story-folders.ts <folder> [--prod]` loads full stories from story folders
 (`093-giant-of-eppstein/story.md` and `images/`, kept out of the repo) onto the legends with the same number: only the
 `## Older` version for now, skipping pictures marked `PLACEHOLDER`. `import-legends` never replaces a story's several scenes
 with the file's one-scene summary, nor the source a full text was written from. `node scripts/load-written-stories.ts <file.json> [--dry] [--files] [--prod]` loads full English texts written from sources (entries with `"written": true`, found by legend number; `legends:replaceText`): one scene per scene, the citation as the source (no link, *italics* removed, stray `# Batch` headings dropped); `--files` rewrites `stories/<code>/en.md` and removes the old summary's `de.md`/`ru.md` until they are translated again. Character cards (`convex/characters.ts`, `CharacterCards` after the story text) describe a

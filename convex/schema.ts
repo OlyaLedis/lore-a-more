@@ -397,4 +397,15 @@ export default defineSchema({
   })
     .index("by_storyId", ["storyId"])
     .index("by_illustratorId", ["illustratorId"]),
+
+  // Pictures taken off a story without deleting their files (the FPO pictures from a printed book), so
+  // they can be put back: `legends:hideFpoPictures` / `legends:restoreHiddenPictures`.
+  hiddenPictures: defineTable({
+    storyId: v.id("stories"),
+    // The scene and position the picture had; absent for the story's cover.
+    sceneId: v.optional(v.string()),
+    index: v.optional(v.number()),
+    illustration: v.optional(illustration),
+    cover: v.optional(storyCover),
+  }).index("by_storyId", ["storyId"]),
 });

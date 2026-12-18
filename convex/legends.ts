@@ -320,3 +320,68 @@ export const renameByline = internalMutation({
     return { stories };
   },
 });
+
+// Pictures credited "Placeholder (FPO)" (from a printed book) are not the app's own drawings. This takes
+// them off a legend's scenes and cover, keeping their files and a record to put them back
+// (`restoreHiddenPictures`), and removes the story's illustrator credits, since nobody in the app drew them.
+// The cover falls back to the story's colours unless it's a drawing of its own. Running it again changes nothing.
+//   npx convex run legends:hideFpoPictures '{"importId":"legend-94"}'
+const isFpo = (credit: string | undefined) => credit?.startsWith("Placeholder (FPO)") === true;
+
+export const hideFpoPictures = internalMutation({
+  args: { importId: v.string() },
+  returns: v.object({ pictures: v.number(), cover: v.boolean(), illustratorsRemoved: v.number() }),
+  handler: async (ctx, { importId }) => {
+    const story = await ctx.db.query("stories").withIndex("by_importId", (q) => q.eq("importId", importId)).unique();
+    if (!story) throw new ConvexError(`No story ${importId}.`);
+    let pictures = 0;
+    const scenes = [];
+    for (const scene of scenesOf(story)) {
+      const kept = [];
+      for (const [index, ill] of scene.illustrations.entries()) {
+        if (!isFpo(ill.credit)) {
+          kept.push(ill);
+          continue;
+        }
+        pictures++;
+        await ctx.db.insert("hiddenPictures", { storyId: story._id, sceneId: scene.id, index, illustration: ill });
+      }
+      scenes.push({ ...scene, illustrations: kept });
+    }
+    const hideCover = story.cover?.kind === "image" && isFpo(story.cover.credit);
+    if (hideCover) await ctx.db.insert("hiddenPictures", { storyId: story._id, cover: story.cover });
+    if (pictures || hideCover) {
+      await ctx.db.patch("stories", story._id, {
+        ...(pictures ? { scenes } : {}),
+        ...(hideCover ? { cover: { kind: "colors" as const } } : {}),
+      });
+    }
+    let illustratorsRemoved = 0;
+    for await (const link of ctx.db.query("storyIllustrators").withIndex("by_storyId", (q) => q.eq("storyId", story._id))) {
+      await ctx.db.delete(link._id);
+      illustratorsRemoved++;
+    }
+    return { pictures, cover: hideCover, illustratorsRemoved };
+  },
+});
+
+// Puts back the pictures `hideFpoPictures` took off (illustrator credits are set again on the story page).
+export const restoreHiddenPictures = internalMutation({
+  args: { importId: v.string() },
+  returns: v.number(),
+  handler: async (ctx, { importId }) => {
+    const story = await ctx.db.query("stories").withIndex("by_importId", (q) => q.eq("importId", importId)).unique();
+    if (!story) throw new ConvexError(`No story ${importId}.`);
+    const hidden = await ctx.db.query("hiddenPictures").withIndex("by_storyId", (q) => q.eq("storyId", story._id)).take(100);
+    const scenes = scenesOf(story).map((s) => ({ ...s, illustrations: [...s.illustrations] }));
+    let cover = story.cover;
+    for (const row of [...hidden].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
+      const scene = scenes.find((s) => s.id === row.sceneId);
+      if (row.illustration && scene) scene.illustrations.splice(row.index ?? scene.illustrations.length, 0, row.illustration);
+      if (row.cover) cover = row.cover;
+      await ctx.db.delete(row._id);
+    }
+    await ctx.db.patch("stories", story._id, { scenes, cover });
+    return hidden.length;
+  },
+});
