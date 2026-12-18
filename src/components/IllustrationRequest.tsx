@@ -39,7 +39,7 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
 }
 
 const STATUS: Record<'waiting' | 'sent' | 'declined' | 'withdrawn', (who: string) => string> = {
-  waiting: (who) => `You asked ${who} to illustrate this story. Loramore will pass your request on.`,
+  waiting: (who) => `You asked ${who} to illustrate this story. Lore-a-More will pass your request on.`,
   sent: (who) => `Your request has been passed on to ${who}.`,
   declined: () => 'Your last request wasn’t passed on. You can ask again.',
   withdrawn: () => 'You withdrew your last request. You can ask again.',
@@ -104,7 +104,7 @@ export function AskForStory({ storyId }: { storyId: Id<'stories'> }) {
       {state.canAsk && open && (
         <div className="space-y-3">
           <p className="text-sm text-stone-600">
-            Ask for pictures for this story. Loramore reads every request first and passes it on to the artist.
+            Ask for pictures for this story. Lore-a-More reads every request first and passes it on to the artist.
           </p>
           <div>
             <label htmlFor={selectId} className="text-sm font-medium text-stone-700">
@@ -157,7 +157,7 @@ export function AskIllustrator({ illustrator }: { illustrator: { _id: Id<'illust
   if (sent) {
     return (
       <p role="status" className="mt-4 text-sm text-stone-600">
-        Request sent for “{sent}”. Loramore will pass it on to {illustrator.name}.
+        Request sent for “{sent}”. Lore-a-More will pass it on to {illustrator.name}.
       </p>
     )
   }
@@ -185,7 +185,7 @@ export function AskIllustrator({ illustrator }: { illustrator: { _id: Id<'illust
   }
   return (
     <div className="mt-4 max-w-lg space-y-3 rounded-lg border border-stone-200 bg-white p-4">
-      <p className="text-sm text-stone-600">Loramore reads every request first and passes it on to {illustrator.name}.</p>
+      <p className="text-sm text-stone-600">Lore-a-More reads every request first and passes it on to {illustrator.name}.</p>
       <div>
         <label htmlFor={selectId} className="text-sm font-medium text-stone-700">
           Your story

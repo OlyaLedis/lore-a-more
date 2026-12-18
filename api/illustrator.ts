@@ -25,8 +25,8 @@ async function profileOf(convexUrl: string, slug: string): Promise<Profile | nul
 
 // The page's tags for a profile, or null to leave the page as it is.
 export function previewTags(profile: Profile, pageUrl: string) {
-  const title = `${profile.name}, illustrator · Loramore`
-  const description = (profile.bio ?? `Stories illustrated by ${profile.name} for Loramore: local legends tied to real places.`)
+  const title = `${profile.name}, illustrator · Lore-a-More`
+  const description = (profile.bio ?? `Stories illustrated by ${profile.name} for Lore-a-More: local legends tied to real places.`)
     .replace(/\s+/g, ' ')
     .slice(0, 200)
   const image = profile.photoUrl ?? profile.stories.find((s) => s.cover)?.cover?.url ?? null
@@ -35,7 +35,7 @@ export function previewTags(profile: Profile, pageUrl: string) {
     `<meta name="description" content="${escape(description)}" />`,
     `<link rel="canonical" href="${escape(pageUrl)}" />`,
     `<meta property="og:type" content="profile" />`,
-    `<meta property="og:site_name" content="Loramore" />`,
+    `<meta property="og:site_name" content="Lore-a-More" />`,
     `<meta property="og:title" content="${escape(title)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:url" content="${escape(pageUrl)}" />`,

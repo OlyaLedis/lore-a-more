@@ -11,11 +11,11 @@ import { usePageMeta } from '../illustrators'
 export default function IllustratorsPage() {
   const all = useQuery(api.illustrators.directory, {})
   const back = useBackLink({ to: '/', label: 'Home' })
-  usePageMeta({ title: 'Illustrators', description: 'The artists who illustrate Loramore’s local legends.' })
+  usePageMeta({ title: 'Illustrators', description: 'The artists who illustrate Lore-a-More’s local legends.' })
   return (
     <div>
       <BackLink back={back} className="mb-3" />
-      <PageHeader title="Illustrators" subtitle="The artists who bring Loramore’s stories to life." />
+      <PageHeader title="Illustrators" subtitle="The artists who bring Lore-a-More’s stories to life." />
       {all === undefined ? (
         <p className="text-stone-500">Loading…</p>
       ) : all.length === 0 ? (

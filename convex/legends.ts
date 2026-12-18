@@ -10,7 +10,7 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
-import { cleanStoryInput, storyInputObject } from "./stories";
+import { cleanStoryInput, searchTextFor, storyInputObject } from "./stories";
 import { newStoryCode } from "./storyCodes";
 import { cleanCover, filesOf } from "./covers";
 import { bodyOf, cleanScenes, deleteUnusedFiles, scenesOf } from "./scenes";
@@ -18,7 +18,7 @@ import { scene as sceneValidator, storyCover } from "./schema";
 import { storySource } from "./taxonomy";
 
 // The byline on imported legends: the short retellings are ours; the source note names the original.
-const BYLINE = "Loramore";
+const BYLINE = "Lore-a-More";
 
 const legend = v.object({
   importId: v.string(),
@@ -292,5 +292,31 @@ export const forExport = internalQuery({
       location: s.location!,
       source: s.source,
     }));
+  },
+});
+
+// The app was renamed: puts the current byline on legends that still carry an old one (and on the account
+// that owns them), keeping search in step. Running it again changes nothing.
+//   npx convex run legends:renameByline '{"from":"Loramore"}'
+export const renameByline = internalMutation({
+  args: { from: v.string() },
+  returns: v.object({ stories: v.number() }),
+  handler: async (ctx, { from }) => {
+    const legends = await ctx.db
+      .query("stories")
+      .withIndex("by_importId", (q) => q.gt("importId", ""))
+      .take(1000);
+    let stories = 0;
+    for (const story of legends) {
+      if (story.author !== from) continue;
+      await ctx.db.patch("stories", story._id, {
+        author: BYLINE,
+        searchText: searchTextFor({ ...story, author: BYLINE }),
+      });
+      stories++;
+    }
+    const account = legends[0] && (await ctx.db.get("users", legends[0].authorId));
+    if (account?.name === from) await ctx.db.patch("users", account._id, { name: BYLINE });
+    return { stories };
   },
 });

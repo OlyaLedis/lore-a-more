@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Loramore',
-        short_name: 'Loramore',
+        name: 'Lore-a-More',
+        short_name: 'Lore-a-More',
         description: 'Stories tied to real places, to read where they happened.',
         lang: 'en',
         start_url: '/',

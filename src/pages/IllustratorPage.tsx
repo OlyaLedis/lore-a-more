@@ -13,6 +13,9 @@ import { PlacesBanner } from '../components/PlacesBanner'
 import { StoryCard } from '../components/StoryCard'
 import { coverTint, linkName, usePageMeta } from '../illustrators'
 
+// Olga Ledis drew every illustration in the app; the other illustrator profiles are her personas.
+const PERSONA_OF = 'Olga Ledis'
+
 // /illustrator/:slug — an artist's page within the storytelling app: who they are (About) and every
 // published story they illustrated for Loramore (Stories), with other illustrators at the bottom.
 export default function IllustratorPage() {
@@ -27,7 +30,7 @@ export default function IllustratorPage() {
           title: profile.name,
           description:
             profile.bio?.slice(0, 200) ??
-            `Stories illustrated by ${profile.name} for Loramore, local legends tied to real places.`,
+            `Stories illustrated by ${profile.name} for Lore-a-More, local legends tied to real places.`,
           image: profile.photoUrl ?? profile.stories.find((s) => s.cover)?.cover?.url ?? null,
         }
       : null,
@@ -87,6 +90,10 @@ export default function IllustratorPage() {
             </>
           )}
         </p>
+        {/* Every illustrator profile but the artist's own is one of her personas: she drew all the pictures. */}
+        {profile.name !== PERSONA_OF && (
+          <p className="mt-1 text-[15px] text-stone-500">A persona of {PERSONA_OF}</p>
+        )}
         {/* Only for signed-in authors with a published story to offer (shows nothing otherwise). Hidden
             while the artist has nothing published, since the server only accepts findable artists. */}
         {profile.stories.length > 0 && <AskIllustrator illustrator={profile} />}

@@ -35,7 +35,7 @@ function fromStoryPlace(p: { place: string; lat: number; lng: number; storyCount
   return {
     key: `storyplace:${p.place}`,
     name: p.place,
-    context: `${p.storyCount} ${p.storyCount === 1 ? 'story' : 'stories'} on Loramore`,
+    context: `${p.storyCount} ${p.storyCount === 1 ? 'story' : 'stories'} on Lore-a-More`,
     group: 'storyplace',
     target: { label: p.place, center: { lat: p.lat, lng: p.lng }, radiusKm: 15 },
   }
@@ -229,7 +229,7 @@ export function PlaceFinder({
                   <li key={s.key} role="presentation">
                     {header && (
                       <p role="presentation" className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-stone-400">
-                        {header === 'storyplace' ? 'On Loramore' : 'Places'}
+                        {header === 'storyplace' ? 'On Lore-a-More' : 'Places'}
                       </p>
                     )}
                     <div

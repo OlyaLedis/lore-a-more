@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Loramore (called StoryPlace until October 2026, a name still in internal keys such as `storyplace.*` storage
+Lore-a-More (called StoryPlace until October 2026 and then Loramore until December 2026; readers see only "Lore-a-More". StoryPlace is a name still in internal keys such as `storyplace.*` storage
 keys, `window.storyplaceMap`, and map layer ids; story codes keep the `SP-` prefix), a story-sharing app: signed-in users submit stories, an admin approves them, and approved
 stories appear in a public feed. React 19 + Vite 8 + TypeScript 6 + Tailwind 4 frontend (`src/`), Convex
 backend (`convex/`), email/password auth via `@convex-dev/auth`. `README.md` is the human setup guide.
@@ -126,7 +126,7 @@ browser at print size (A6, 148 × 105 mm plus 3 mm bleed, 300 dpi = 1819 × 1311
 26 mm with its quiet zone) and makes the two-page PDF with `pdf-lib` (trim and bleed boxes set). Download PDF saves the postcard
 (`convex/postcards.ts`) and stores the front and back PNGs and the PDF, ready for mailed postcards (Phase 3). Mailing shows as
 "TEST MODE, coming soon". The feature's texts live in `src/i18n/voice.ts` in EN, DE and RU; screens
-show English (`LOCALE`) until the app gets a language switch. The feature's name in texts is "Lore-a-More".
+show English (`LOCALE`) until the app gets a language switch.
 
 **Closing ritual and "Our basket".** Every published story ends (story page and reading mode, via `ReadingView`'s `ending`) with
 `ClosingRitual`: "And three apples fell from heaven…", apples for the teller, the listener, and the one who passes it on. The third is
@@ -344,7 +344,7 @@ over Wikipedia, which is for discovery only; the file's header lists the order. 
 the site's Wikipedia or Wikidata entry. Every story must be place-bound: tied to a real, identifiable
 place that matters to the story, named in `place`. Don't add famous myths without a specific anchor.
 `node scripts/import-legends.ts [--prod]` turns them into published stories (`legends:importLegends`,
-owned by a "Loramore" account with no sign-in, matched by `importId`, so re-running updates them and
+owned by a "Lore-a-More" account (renamed from "Loramore" with `legends:renameByline`) with no sign-in, matched by `importId`, so re-running updates them and
 keeps their codes, and any pictures: `keepPictures`). `node scripts/legend-pictures.ts <pictures.json> [--prod]` (a story written in the app is named by `"code"` instead of `"importId"`)
 uploads pictures (`legends:pictureUploadUrl`) and makes each one a legend's cover and the illustration after its
 text (`legends:setPicture`, replacing an earlier one; `"use": "cover"` or `"illustration"` sets only one, so a legend
@@ -378,7 +378,7 @@ on phones) and "View all illustrators" (to `/illustrators`) close the page. Stor
 duplicates. Stories show "Illustrated by …" (`IllustratorCredit`) under the place line and in reading mode, linking to the
 profile; nothing shows without an illustrator. This is separate from a picture's `credit` (FPO attributions). Admins manage
 profiles at `/admin/illustrators` (linked from Review and Account) and assign illustrators on the story page
-(`IllustratorPicker`, admins only). Deleting a story removes its links and its illustration requests. Authors can ask for their published story to be illustrated (`convex/illustrationRequests.ts`, `src/components/IllustrationRequest.tsx`): "Ask an illustrator" in the author's box on the story page (one artist or any) or "Ask … to illustrate your story" on a profile (one of their published stories), with an optional note. Illustrators have no accounts or email in the app, so every request waits in Review ("Illustration requests", with the author's email) until an admin passes it on outside the app and marks it "Passed on" (`sent`) or "Don't pass on" (`declined`); the author sees the status and can withdraw while it's waiting. One open request per story; readers never see requests. Readers discover only illustrators with at least one published story
+(`IllustratorPicker`, admins only). Deleting a story removes its links and its illustration requests. Authors can ask for their published story to be illustrated (`convex/illustrationRequests.ts`, `src/components/IllustrationRequest.tsx`): "Ask an illustrator" in the author's box on the story page (one artist or any) or "Ask … to illustrate your story" on a profile (one of their published stories), with an optional note. Illustrators have no accounts or email in the app, so every request waits in Review ("Illustration requests", with the author's email) until an admin passes it on outside the app and marks it "Passed on" (`sent`) or "Don't pass on" (`declined`); the author sees the status and can withdraw while it's waiting. One open request per story; readers never see requests. Every profile except "Olga Ledis" is one of her personas (she drew all the pictures), so its page says "A persona of Olga Ledis" under the name (`PERSONA_OF`). Readers discover only illustrators with at least one published story
 (`published` in `convex/illustrators.ts`): the public directory `/illustrators` (`IllustratorsPage`, not in the main
 navigation), "More Illustrators" at the bottom of each profile (`others`: the next six in name order, going
 round, never the one shown, then "View all illustrators"), and Search, which shows illustrators

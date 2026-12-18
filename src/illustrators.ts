@@ -46,7 +46,7 @@ export function joinNames<T>(items: T[], render: (item: T) => ReactNode) {
   ])
 }
 
-const DEFAULT_TITLE = 'Loramore'
+const DEFAULT_TITLE = 'Lore-a-More'
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string | null) {
   let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)
@@ -70,7 +70,7 @@ export function usePageMeta(meta: { title: string; description?: string; image?:
   const image = meta?.image
   useEffect(() => {
     if (!title) return
-    document.title = `${title} · Loramore`
+    document.title = `${title} · Lore-a-More`
     setMeta('name', 'description', description ?? null)
     setMeta('property', 'og:title', title)
     setMeta('property', 'og:description', description ?? null)

@@ -31,7 +31,7 @@ test("imported legends are published with a code; importing again updates them a
   expect(await t.mutation(internal.legends.importLegends, { legends: [legend("The Giant")] })).toEqual({ added: 1, updated: 0 });
   const [first] = await t.query(api.discover.search, { text: "Giant" });
   const story = await t.query(api.stories.get, { id: first.code! });
-  expect(story).toMatchObject({ status: "approved", author: "Loramore", title: "The Giant" });
+  expect(story).toMatchObject({ status: "approved", author: "Lore-a-More", title: "The Giant" });
 
   expect(await t.mutation(internal.legends.importLegends, { legends: [legend("The Giant of Eppstein")] })).toEqual({ added: 0, updated: 1 });
   expect((await t.query(api.stories.get, { id: first.code! }))?.title).toBe("The Giant of Eppstein");

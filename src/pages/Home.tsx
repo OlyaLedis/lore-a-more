@@ -77,7 +77,7 @@ function DiscoverStart() {
         tone: 'error',
         content:
           result.error === 'denied'
-            ? 'Location access is turned off for Loramore. You can search for a place instead, or allow location in your browser’s settings.'
+            ? 'Location access is turned off for Lore-a-More. You can search for a place instead, or allow location in your browser’s settings.'
             : 'We couldn’t get your location just now. Search for a place instead, or try again.',
       })
       return
